@@ -14,7 +14,7 @@ JaanchMitra follows a fraud victim's money hop by hop through suspected mule acc
 | Folder | What it holds | Status |
 |---|---|---|
 | `docs/` | Guardrails and full project context. **Read these first.** | Done |
-| `prototype/` | No-build HTML/CSS/JS clickable prototype on fictional data (for the action-plan submission) | In progress |
+| `prototype/` | No-build HTML/CSS/JS clickable prototype on fictional data (for the action-plan submission). Built: Dashboard, Money Trail (layered + relationship), Request drafts. Next: Sankey/timeline views, intake, statements, website pages | In progress |
 | `prototype/poc/` | Proof-of-concept report, screenshots, test data | Planned |
 | `backend/` | Python + FastAPI engines (parser, rules, tracer, allocation, passive intel, graph, vault) | Planned |
 | `frontend/` | React + TypeScript app (V1) | Planned |

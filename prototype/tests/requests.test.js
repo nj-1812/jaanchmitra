@@ -1,0 +1,60 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const data = require('../js/data/case-data.js');
+const directory = require('../js/data/directory.js');
+const { buildTrail } = require('../js/lib/trace.js');
+const { allocate } = require('../js/lib/allocation.js');
+const { crossTrailMatches } = require('../js/lib/correlate.js');
+const { buildRequests, checkCompleteness, isCgnat, routeBank } = require('../js/lib/requests.js');
+
+const trail = buildTrail(data);
+const A = { data, trail, alloc: { FIFO: allocate(data, trail, 'FIFO'), LIFO: allocate(data, trail, 'LIFO') }, match: crossTrailMatches(data) };
+const drafts = buildRequests(A, directory);
+const fullOfficer = { name: 'SI Demo Officer', designation: 'Sub-Inspector', provisionConfirmed: true, deadline: '2026-11-25' };
+
+test('drafts are generated for holds, the unresolved hop, the registrar and the host', () => {
+  assert.deepEqual(drafts.map(d => d.id), ['REQ-HOLD-4408', 'REQ-HOLD-9011', 'REQ-STMT-2290', 'REQ-REG-1', 'REQ-HOST-1']);
+});
+
+test('bank routing uses IFSC first, then the UPI handle', () => {
+  assert.deepEqual(routeBank({ ifsc: 'BANKE000654', vpa: 'x@banke', bank: 'Bank E' }, directory), { bank: 'Bank E', by: 'IFSC', input: 'BANKE000654' });
+  assert.deepEqual(routeBank({ ifsc: '', vpa: 'growthpay@BankB', bank: '?' }, directory), { bank: 'Bank B', by: 'UPI', input: '@BankB' });
+  assert.equal(drafts[0].recipient.name, 'Bank E — Nodal Officer (Cyber)');
+});
+
+test('hold drafts carry the estimate and the incoming RRN', () => {
+  const d = drafts.find(x => x.id === 'REQ-HOLD-4408');
+  assert.equal(d.estimate, 90000);
+  assert.ok(d.identifiers.some(i => i.label === 'Incoming UTR/RRN' && i.value === '632510350511'));
+});
+
+test('completeness: officer fields are required before a draft is complete', () => {
+  const d = drafts.find(x => x.id === 'REQ-HOLD-4408');
+  const empty = checkCompleteness(d, {});
+  assert.equal(empty.complete, false);
+  const missing = empty.checks.filter(c => !c.ok).map(c => c.key);
+  assert.deepEqual(missing, ['provision', 'deadline', 'officerName', 'officerDesignation']);
+  assert.equal(checkCompleteness(d, fullOfficer).complete, true);
+});
+
+test('completeness flags a missing nodal contact (not invented)', () => {
+  const d = drafts.find(x => x.id === 'REQ-STMT-2290'); // Bank A has a demo contact
+  assert.equal(checkCompleteness(d, fullOfficer).complete, true);
+  const noContact = Object.assign({}, d, { recipient: Object.assign({}, d.recipient, { contact: null }) });
+  assert.equal(checkCompleteness(noContact, fullOfficer).checks.find(c => c.key === 'recipientContact').ok, false);
+});
+
+test('every time in a draft carries a time zone', () => {
+  drafts.forEach(d => assert.ok(checkCompleteness(d, fullOfficer).checks.find(c => c.key === 'timeZone').ok, d.id));
+});
+
+test('CGNAT safeguard: shared IPs make the source port mandatory', () => {
+  assert.equal(isCgnat('100.70.1.2', 'AS64500', directory).shared, true);
+  assert.equal(isCgnat('203.0.113.45', 'AS64510', directory).shared, true);   // carrier ASN
+  assert.equal(isCgnat('203.0.113.45', 'AS64500', directory).shared, false);  // cloud host
+  const host = drafts.find(x => x.id === 'REQ-HOST-1');
+  assert.equal(host.ip.shared, false);
+  const sharedDraft = Object.assign({}, host, { ip: Object.assign({}, host.ip, { shared: true }) });
+  assert.equal(checkCompleteness(sharedDraft, fullOfficer).complete, false);
+  assert.equal(checkCompleteness(sharedDraft, Object.assign({ sourcePort: '51234' }, fullOfficer)).complete, true);
+});

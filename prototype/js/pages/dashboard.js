@@ -39,20 +39,20 @@
     root.JM.priorityList(A.alloc[METHOD], A.trail).forEach(p => {
       items.push('<li><span class="ico red" aria-hidden="true">₹</span><div><div class="li-main">' +
         esc(t('actHold', { acct: S.masked(A, p.account), amt: F.formatINR(p.estTraceable), method: METHOD })) + '</div>' +
-        '<div class="li-sub">' + esc(A.trail.accountsById[p.account].bank) + ' · IFSC ' + esc(A.trail.accountsById[p.account].ifsc) + ' <span class="tag-next">' + esc(t('draftNext')) + '</span></div></div>' +
-        '<a class="li-go" href="money-trail.html?focus=' + p.account + '" aria-label="' + esc(S.masked(A, p.account)) + '">›</a></li>');
+        '<div class="li-sub">' + esc(A.trail.accountsById[p.account].bank) + ' · IFSC ' + esc(A.trail.accountsById[p.account].ifsc) + '</div></div>' +
+        '<a class="li-go" href="requests.html?id=REQ-HOLD-' + A.trail.accountsById[p.account].masked.slice(-4) + '" aria-label="' + esc(t('reqTitle')) + '">›</a></li>');
     });
     A.trail.unresolved.forEach(u => {
       const acct = A.trail.accountsById[u.account];
       items.push('<li><span class="ico grey" aria-hidden="true">?</span><div><div class="li-main">' + esc(t('actStatement', { bank: acct.bank, acct: acct.masked })) + '</div>' +
-        '<div class="li-sub"><span class="tag-next">' + esc(t('draftNext')) + '</span></div></div>' +
-        '<a class="li-go" href="money-trail.html?focus=' + u.account + '" aria-label="' + esc(acct.masked) + '">›</a></li>');
+        '<div class="li-sub">RRN ' + esc(u.txn.senderRow.rrn) + '</div></div>' +
+        '<a class="li-go" href="requests.html?id=REQ-STMT-' + acct.masked.slice(-4) + '" aria-label="' + esc(t('reqTitle')) + '">›</a></li>');
     });
     items.push('<li><span class="ico teal" aria-hidden="true">!</span><div><div class="li-main">' + esc(t('actCertIn', { domain: A.data.digital.domain.name })) + '</div>' +
       '<div class="li-sub"><span class="tag-next">' + esc(t('draftNext')) + '</span></div></div></li>');
     // No-scroll rule: show the top step here; the rest live on the Report & Requests page.
     const more = items.length - 1;
-    return items.slice(0, 1).join('') + (more > 0 ? '<li class="li-more">+' + more + ' ' + esc(t('moreSteps')) + ' <span class="tag-next">' + esc(t('nextBuild')) + '</span></li>' : '');
+    return items.slice(0, 1).join('') + (more > 0 ? '<li class="li-more"><a href="requests.html">+' + more + ' ' + esc(t('moreSteps')) + '</a></li>' : '');
   }
 
   function timelineHtml() {
