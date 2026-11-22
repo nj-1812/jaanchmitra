@@ -155,9 +155,11 @@
     // Mouse wheel: when the page itself scrolls (tablet/narrow layout) or this is the small dashboard preview,
     // the wheel scrolls the page instead of zooming the graph. Ctrl/Cmd + wheel (and trackpad pinch) still zoom.
     const flowQ = typeof matchMedia === 'function' ? matchMedia('(max-width: 1199px), (max-height: 619px)') : null;
-    if (container.parentElement) container.parentElement.addEventListener('wheel', e => {
-      if ((o.compact || (flowQ && flowQ.matches)) && !e.ctrlKey && !e.metaKey) e.stopPropagation();
-    }, { capture: true, passive: true });
+    // Real browsers also send legacy wheel events (mousewheel, DOMMouseScroll) that Cytoscape listens to — block them all.
+    if (container.parentElement) ['wheel', 'mousewheel', 'DOMMouseScroll', 'MozMousePixelScroll'].forEach(type =>
+      container.parentElement.addEventListener(type, e => {
+        if ((o.compact || (flowQ && flowQ.matches)) && !e.ctrlKey && !e.metaKey) e.stopPropagation();
+      }, { capture: true, passive: true }));
     // Touch screens: the small dashboard preview must not trap page scrolling (tap still opens the trail).
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     if (o.compact && coarse) { cy.userPanningEnabled(false); cy.userZoomingEnabled(false); }
