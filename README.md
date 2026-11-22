@@ -15,7 +15,6 @@ JaanchMitra follows a fraud victim's money hop by hop through suspected mule acc
 |---|---|---|
 | `docs/` | Guardrails and full project context. **Read these first.** | Done |
 | `prototype/` | No-build HTML/CSS/JS clickable prototype on fictional data (for the action-plan submission). Built: Dashboard, Money Trail (layered + relationship), Request drafts. Next: Sankey/timeline views, intake, statements, website pages | In progress |
-| `prototype/poc.html` | Proof-of-concept results page (numbers loaded from `prototype/poc/results.js`) | Done |
 | `backend/` | Python: statement parser (`app/ingestion/parser.py`) and UTR/RRN linker (`app/linking.py`) with pytest. FastAPI, passive intel and vault planned | POC done |
 | `frontend/` | React + TypeScript app (V1) | Planned |
 | `synthetic_data/` | Synthetic statement generator (4 bank layouts, planted mule chains, innocent look-alikes, ground truth) | Done |
@@ -32,11 +31,13 @@ cd prototype
 npm test
 ```
 
-## Proof of concept
+## Proof of concept (separate from the prototype)
+
+The POC is a supporting document and benchmark, not part of the prototype interface.
 
 ```bash
 pip install -r backend/requirements.txt
-python poc/run_poc.py          # ~15 s; writes poc/results/results.json and prototype/poc/results.js
+python poc/run_poc.py          # ~15 s; writes poc/results/results.json
 python -m pytest backend/tests # parser and linker tests
 ```
 
