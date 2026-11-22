@@ -120,7 +120,7 @@
       '<div class="req">' +
         '<section class="card panel" aria-label="' + esc(t('reqDraftsList')) + '">' +
           '<div class="breadcrumb">' + t('caseLabel') + ' ' + esc(A.data.case.id) + ' › ' + t('reqTitle') + '</div>' +
-          '<div class="tabs"><span class="tab on">' + t('reqTitle') + '</span><span class="tab disabled" aria-disabled="true">' + t('reportTab') + ' <span class="tag-next">' + t('nextBuild') + '</span></span></div>' +
+          '<div class="tabs"><span class="tab on">' + t('reqTitle') + '</span><a class="tab" href="report.html">' + t('reportTab') + '</a></div>' +
           '<div id="req-list" class="req-list"></div>' +
         '</section>' +
         '<section class="card trail-center" aria-label="Draft">' +

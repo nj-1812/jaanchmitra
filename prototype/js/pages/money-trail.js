@@ -22,7 +22,7 @@
 
   function levelCount(l) { return Object.values(A.trail.levels).filter(v => v === l).length; }
   function classCount(c) { return A.trail.edges.filter(e => e.link.cls === c).length; }
-  function linkLabel(c) { return t({ confirmed: 'linkConfirmed', probable: 'linkProbable', unresolved: 'linkUnresolved', strong: 'linkStrong', infra: 'linkWeak' }[c] || c); }
+  const linkLabel = S.linkLabel;
   function rowText(r) { return r ? esc(r.file) + ' · ' + t('page') + ' ' + r.page + ' · ' + t('row') + ' ' + r.row : t('notAvailable'); }
 
   function leftPanel() {
@@ -80,11 +80,7 @@
     if (r) {
       html += '<div><h3 style="margin:4px 0 0;font-size:13px;color:var(--muted)">' + t('whyFlagged') + '</h3>' +
         (r.hits.length ? r.hits.map(h => {
-          const p = Object.assign({}, h.params);
-          ['in', 'out', 'amount', 'peak', 'closing'].forEach(k => { if (p[k] !== undefined) p[k] = F.formatINR(p[k]); });
-          if (p.amountIn !== undefined) { p.in = F.formatINR(h.params.amountIn); p.out = F.formatINR(h.params.amountOut); }
-          if (p.minutes !== undefined) p.min = p.minutes;
-          return '<div class="rule"><b>' + h.rule + ' · ' + t(h.rule) + '</b> (+' + h.weight + ')<br>' + esc(t(h.rule + 'why', p)) +
+          return '<div class="rule"><b>' + h.rule + ' · ' + t(h.rule) + '</b> (+' + h.weight + ')<br>' + esc(S.ruleWhy(h)) +
             '<div class="ev">' + t('evidence') + ': ' + h.evidence.slice(0, 2).map(e => e.file ? esc(e.file) + ' ' + t('row') + ' ' + e.row : esc(e.txn)).join('; ') + (h.evidence.length > 2 ? ' …' : '') + '</div></div>';
         }).join('') : '<div class="muted small">' + t('noRules') + '</div>') + '</div>';
     }
@@ -198,18 +194,7 @@
   }
 
   // ---------- Timeline replay: step through events in time order; the graph shows only money moved so far ----------
-  function eventText(e) {
-    const m = id => esc(S.masked(A, id));
-    switch (e.type) {
-      case 'domainCreated': return t('evDomainCreated') + ': ' + esc(e.ref);
-      case 'certValidFrom': return t('evCertValidFrom') + ': ' + esc(e.ref);
-      case 'victimPayment': return t('evVictimPayment') + ': ' + F.formatINR(e.amount) + ' → ' + m(e.to);
-      case 'transfer': return (e.linkClass === 'unresolved' ? t('evUnresolved') : t('evTransfer')) + ': ' + m(e.from) + ' → ' + m(e.to) + ' · ' + F.formatINR(e.amount);
-      case 'cashOut': return t('evCashOut') + ': ' + F.formatINR(e.amount) + ' · ' + m(e.from);
-      case 'dnsObserved': return t('evDnsObserved') + ': ' + esc(e.ref);
-      default: return esc(e.type);
-    }
-  }
+  const eventText = e => S.eventText(A, e);
 
   function replayBar() {
     const n = EVENTS.length, e = EVENTS[state.step];

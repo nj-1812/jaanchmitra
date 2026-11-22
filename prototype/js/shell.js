@@ -68,5 +68,27 @@
 
   function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
-  root.JMShell = { analyse, renderShell, accountRole, roleLabel, masked, esc };
+
+  // Shared wording (money-trail page and case report use the same sentences).
+  function linkLabel(c) { return t({ confirmed: 'linkConfirmed', probable: 'linkProbable', unresolved: 'linkUnresolved', strong: 'linkStrong', infra: 'linkWeak' }[c] || c); }
+  function ruleWhy(h) {
+    const F = root.JM; const p = Object.assign({}, h.params);
+    ['in', 'out', 'amount', 'peak', 'closing'].forEach(k => { if (p[k] !== undefined) p[k] = F.formatINR(p[k]); });
+    if (p.amountIn !== undefined) { p.in = F.formatINR(h.params.amountIn); p.out = F.formatINR(h.params.amountOut); }
+    if (p.minutes !== undefined) p.min = p.minutes;
+    return t(h.rule + 'why', p);
+  }
+  function eventText(A, e) {
+    const F = root.JM; const m = id => esc(masked(A, id));
+    switch (e.type) {
+      case 'domainCreated': return t('evDomainCreated') + ': ' + esc(e.ref);
+      case 'certValidFrom': return t('evCertValidFrom') + ': ' + esc(e.ref);
+      case 'victimPayment': return t('evVictimPayment') + ': ' + F.formatINR(e.amount) + ' → ' + m(e.to);
+      case 'transfer': return (e.linkClass === 'unresolved' ? t('evUnresolved') : t('evTransfer')) + ': ' + m(e.from) + ' → ' + m(e.to) + ' · ' + F.formatINR(e.amount);
+      case 'cashOut': return t('evCashOut') + ': ' + F.formatINR(e.amount) + ' · ' + m(e.from);
+      case 'dnsObserved': return t('evDnsObserved') + ': ' + esc(e.ref);
+      default: return esc(e.type);
+    }
+  }
+  root.JMShell = { analyse, renderShell, accountRole, roleLabel, masked, esc, linkLabel, ruleWhy, eventText };
 })(typeof self !== 'undefined' ? self : this);
