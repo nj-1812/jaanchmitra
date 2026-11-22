@@ -45,7 +45,8 @@
       '<div class="brand">' + LOGO + '<div><div class="brand-name">' + t('appName') + ' <span class="brand-alt">' + (root.JMI18N.getLang() === 'hi' ? 'JaanchMitra' : 'जांच-मित्र') + '</span></div>' +
       '<div class="brand-sub">' + t('appSub') + '</div></div></div>' +
       '<div class="proto-tag">' + t('protoTag') + '</div>' +
-      '<div class="header-right"><span class="helpline" title="cybercrime.gov.in">' + t('helplines') + '</span>' +
+      '<div class="header-right"><span class="helpline">' + t('hlFraud') + ' <a href="tel:1930" aria-label="' + esc(t('hlCallAria', { n: '1930' })) + '">1930</a> · ' +
+        t('hlEmergency') + ' <a href="tel:112" aria-label="' + esc(t('hlCallAria', { n: '112' })) + '">112</a></span>' +
       '<div class="lang-seg" role="group" aria-label="' + t('langLabel') + ' / Language">' +
         LANG_OPTS.map(o => '<button type="button" data-lang="' + o.code + '" lang="' + o.htmlLang + '" aria-pressed="' + (root.JMI18N.getLang() === o.code) + '"' +
           (root.JMI18N.getLang() === o.code ? ' class="on"' : '') + '>' + o.label + '</button>').join('') + '</div></div>';
@@ -90,5 +91,16 @@
       default: return esc(e.type);
     }
   }
-  root.JMShell = { analyse, renderShell, accountRole, roleLabel, masked, esc, linkLabel, ruleWhy, eventText };
+
+  // Helplines with real actions: tel: opens the dialler (the person places the call); sites open in a new tab.
+  function helplinesHtml() {
+    const H = root.JM_HELPLINES; if (!H) return '';
+    const d = H.checkedOn.split('-').reverse().join('-');
+    return '<ul class="hl-list">' + H.list.map(h => '<li class="hl' + (h.urgent ? ' urgent' : '') + '"><div class="hl-text"><b>' + esc(h.name) + '</b><span>' + esc(t(h.desc)) + '</span></div>' +
+      '<div class="hl-acts">' + h.actions.map(a => a.kind === 'tel'
+        ? '<a class="btn hl-call" href="tel:' + esc(a.value) + '" aria-label="' + esc(t('hlCallAria', { n: a.value })) + '"><span aria-hidden="true">📞</span> ' + esc(t('hlCall', { n: a.value })) + '</a>'
+        : '<a class="btn hl-web" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(t('hlOpenAria', { site: a.label })) + '">' + esc(a.label) + ' <span aria-hidden="true">↗</span></a>').join('') + '</div></li>').join('') + '</ul>' +
+      '<div class="small muted">' + esc(t('hlChecked', { d })) + '</div>';
+  }
+  root.JMShell = { analyse, renderShell, accountRole, roleLabel, masked, esc, linkLabel, ruleWhy, eventText, helplinesHtml };
 })(typeof self !== 'undefined' ? self : this);

@@ -106,9 +106,8 @@
         ' <a href="requests.html?id=REQ-STMT-' + S.masked(A, id).slice(-4) + '">' + t('stRequest') + '</a>')).join('') +
       check(st.hasWebsiteEvidence, esc(t('cpWebsite')) + ' · ' + esc(ev.file), ' <a href="website.html">›</a>') +
       check(st.hasDomain, esc(t('cpDomain')), ' <a href="website.html">›</a>') + '</ul></section>';
-    const helps = ['h1930', 'hChakshu', 'hCeir', 'hRbi', 'h112'];
-    const help = '<section class="card panel"><h3>' + t('cpHelp') + '</h3><ul class="help">' + helps.map(k => '<li>' + esc(t(k)) + '</li>').join('') + '</ul>' +
-      '<div class="note">' + esc(t('hNote')) + '</div></section>';
+    const help = '<section class="card panel cp-help"><h3>' + t('cpHelp') + '</h3>' + S.helplinesHtml() +
+      '<div class="note">' + esc(t('hNote2')) + '</div></section>';
     return '<div class="cp">' + details + '<div class="cp-right">' + inputs + help + '</div></div>';
   }
 

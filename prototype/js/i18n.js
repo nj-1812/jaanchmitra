@@ -563,6 +563,23 @@
   };
   Object.assign(STR, RP_STR);
 
+  // Helplines (js/data/helplines.js): descriptions without numbers; numbers and sites come from the data file.
+  const HL_STR = {
+    hd1930: { en: 'Report financial cyber fraud — this starts the hold process', hi: 'वित्तीय साइबर धोखाधड़ी की रिपोर्ट — पैसा रोकने की प्रक्रिया यहीं से शुरू', hl: 'Financial cyber fraud ki report — paisa rokne ki prakriya yahin se shuru' },
+    hdChakshu: { en: 'Report the fraud call, SMS or WhatsApp', hi: 'धोखाधड़ी वाली कॉल, SMS या WhatsApp की रिपोर्ट', hl: 'Fraud call, SMS ya WhatsApp ki report' },
+    hdCeir: { en: 'Block a lost or stolen phone', hi: 'खोया या चोरी हुआ फ़ोन ब्लॉक करें', hl: 'Khoya ya chori hua phone block karein' },
+    hdRbi: { en: 'Bank service complaints', hi: 'बैंक सेवा संबंधी शिकायत', hl: 'Bank service ki shikayat' },
+    hd112: { en: 'If there is immediate danger', hi: 'अगर तुरंत खतरा हो', hl: 'Agar turant khatra ho' },
+    hlCall: { en: 'Call {n}', hi: '{n} पर कॉल', hl: '{n} par call' },
+    hlCallAria: { en: 'Call {n} (opens your phone dialler)', hi: '{n} पर कॉल करें (फ़ोन का डायलर खुलेगा)', hl: '{n} par call karein (phone ka dialer khulega)' },
+    hlOpenAria: { en: 'Open {site} in a new tab (official site)', hi: '{site} नए टैब में खोलें (आधिकारिक साइट)', hl: '{site} naye tab mein kholein (official site)' },
+    hlChecked: { en: 'Official numbers and sites · checked {d}', hi: 'आधिकारिक नंबर और साइट · जाँचे गए {d}', hl: 'Official numbers aur sites · check kiye {d}' },
+    hlFraud: { en: 'Financial cyber fraud:', hi: 'वित्तीय साइबर धोखाधड़ी:', hl: 'Financial cyber fraud:' },
+    hlEmergency: { en: 'Emergency:', hi: 'आपात:', hl: 'Emergency:' },
+    hNote2: { en: 'A call button opens your phone\'s dialler — you place the call. Sites open in a new tab. The app never calls or reports on anyone\'s behalf.', hi: 'कॉल बटन आपके फ़ोन का डायलर खोलता है — कॉल आप करते हैं। साइट नए टैब में खुलती है। ऐप किसी की ओर से कॉल या रिपोर्ट नहीं करता।', hl: 'Call button aapke phone ka dialer kholta hai — call aap karte hain. Site naye tab mein khulti hai. App kisi ki taraf se call ya report nahi karta.' }
+  };
+  Object.assign(STR, HL_STR);
+
   const LANGS = ['en', 'hi', 'hl'];
   let lang = 'hi';
   try { const saved = localStorage.getItem('jm-lang'); if (LANGS.indexOf(saved) !== -1) lang = saved; } catch (e) { /* storage unavailable */ }
