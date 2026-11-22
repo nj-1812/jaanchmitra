@@ -234,3 +234,14 @@ main { min-height: 0; padding: 10px 14px 12px; }
 .st .req-item > span:last-child { overflow: hidden; }
 .st .li-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st .req-item .ico { flex-basis: 26px; height: 26px; }
+
+/* ---------- Complaint page ---------- */
+.cp { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; height: 100%; }
+.cp .panel { gap: 8px; }
+.cp .kv { grid-template-columns: 150px 1fr; font-size: 13.5px; gap: 5px 10px; }
+.cp-right { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-height: 0; }
+.checks.big li { font-size: 13.5px; padding: 6px 0; border-bottom: 1px solid #edf1f5; }
+.checks.big li a { margin-left: 6px; font-weight: 700; text-decoration: none; }
+.help { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 7px; }
+.btn.primary { background: var(--teal); color: #fff; border-color: var(--teal); text-decoration: none; align-self: flex-start; }
+.btn.primary:hover { background: var(--teal-2); }

@@ -29,7 +29,7 @@
 
   const NAV = [
     { key: 'navDashboard', href: 'index.html', page: 'dashboard' },
-    { key: 'navComplaint', page: 'complaint' },
+    { key: 'navComplaint', href: 'complaint.html', page: 'complaint' },
     { key: 'navStatements', href: 'statements.html', page: 'statements' },
     { key: 'navTrail', href: 'money-trail.html', page: 'trail' },
     { key: 'navWebsite', href: 'website.html', page: 'website' },

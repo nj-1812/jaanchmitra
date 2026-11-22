@@ -6,7 +6,7 @@ const { formatINR, istTime, utcString } = require('../js/lib/format.js');
 const { buildTrail, trailRole } = require('../js/lib/trace.js');
 const { allocate, priorityList } = require('../js/lib/allocation.js');
 const { evaluateAll } = require('../js/lib/rules.js');
-const { crossTrailMatches, buildTimeline, infraAgeAtPayment, statementView } = require('../js/lib/correlate.js');
+const { crossTrailMatches, buildTimeline, infraAgeAtPayment, statementView, intakeStatus } = require('../js/lib/correlate.js');
 
 const trail = buildTrail(data);
 
@@ -158,4 +158,13 @@ test('statement view: rows in time order with calculated balance', () => {
   const missing = statementView(data, 'A2290');
   assert.equal(missing.available, false);
   assert.equal(missing.rows.length, 0);
+});
+
+test('intake status: reporting delay and statements still needed', () => {
+  const st = intakeStatus(data, trail);
+  assert.equal(st.delayMinutes, 100); // paid 10:24:31, complaint 12:05 -> 1 h 40 min
+  assert.equal(st.trailAccounts, 8);
+  assert.equal(st.received.length, 7);
+  assert.deepEqual(st.missing, ['A2290']);
+  assert.ok(st.hasWebsiteEvidence && st.hasDomain);
 });
