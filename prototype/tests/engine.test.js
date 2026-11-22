@@ -6,7 +6,7 @@ const { formatINR, istTime, utcString } = require('../js/lib/format.js');
 const { buildTrail, trailRole } = require('../js/lib/trace.js');
 const { allocate, priorityList } = require('../js/lib/allocation.js');
 const { evaluateAll } = require('../js/lib/rules.js');
-const { crossTrailMatches, buildTimeline, infraAgeAtPayment } = require('../js/lib/correlate.js');
+const { crossTrailMatches, buildTimeline, infraAgeAtPayment, statementView } = require('../js/lib/correlate.js');
 
 const trail = buildTrail(data);
 
@@ -145,4 +145,17 @@ test('infrastructure age at payment uses event times', () => {
   // domain created 2026-11-20 09:58, victim paid 2026-11-21 10:24:31 -> 1 day 26 min
   assert.equal(age.domainMinutes, 24 * 60 + 27);
   assert.equal(age.certMinutes, 24 * 60 + 23);
+});
+
+test('statement view: rows in time order with calculated balance', () => {
+  const v = statementView(data, 'A4408');
+  assert.deepEqual(v.rows.map(r => [r.dir, r.amount]), [['CR', 200000], ['DR', 90000], ['DR', 20000]]);
+  assert.equal(v.closing, 90000);
+  assert.equal(v.credits - v.debits, 90000);
+  const shop = statementView(data, 'A5120');
+  assert.equal(shop.rows.length, 12);
+  assert.equal(shop.closing, 40000 + shop.credits - shop.debits);
+  const missing = statementView(data, 'A2290');
+  assert.equal(missing.available, false);
+  assert.equal(missing.rows.length, 0);
 });
