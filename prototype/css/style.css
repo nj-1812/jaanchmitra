@@ -510,7 +510,8 @@ main { min-height: 0; padding: 10px 14px 12px; }
   .tl-src { display: none; }
   /* money trail */
   .opt { padding: 1px 6px; font-size: 13px; }
-  .trail > .panel:first-child { gap: 4px; } .trail > .panel:first-child h3 { margin-bottom: 2px; }
+  .trail > .panel:first-child { gap: 3px; } .trail > .panel:first-child h3 { margin: 0; font-size: 12px; }
+  .trail > .panel:first-child .seg button { padding: 3px 8px; } .trail > .panel:first-child .search { padding: 4px 8px; }
   .replay { margin-top: 4px; padding: 6px 8px; }
   .rp-event { font-size: 12px; }
   /* complaint */
