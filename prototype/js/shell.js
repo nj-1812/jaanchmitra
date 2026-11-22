@@ -32,7 +32,7 @@
     { key: 'navComplaint', page: 'complaint' },
     { key: 'navStatements', page: 'statements' },
     { key: 'navTrail', href: 'money-trail.html', page: 'trail' },
-    { key: 'navWebsite', page: 'website' },
+    { key: 'navWebsite', href: 'website.html', page: 'website' },
     { key: 'navReport', href: 'requests.html', page: 'report' }
   ];
 

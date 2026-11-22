@@ -6,7 +6,7 @@ const { formatINR, istTime, utcString } = require('../js/lib/format.js');
 const { buildTrail, trailRole } = require('../js/lib/trace.js');
 const { allocate, priorityList } = require('../js/lib/allocation.js');
 const { evaluateAll } = require('../js/lib/rules.js');
-const { crossTrailMatches, buildTimeline } = require('../js/lib/correlate.js');
+const { crossTrailMatches, buildTimeline, infraAgeAtPayment } = require('../js/lib/correlate.js');
 
 const trail = buildTrail(data);
 
@@ -138,4 +138,11 @@ test('fan-in: when two branches merge, transfers after the earliest arrival are 
   const tr = buildTrail(d);
   assert.ok(tr.edges.some(e => e.txn.id === 'TY'), 'transfer after the earlier branch should be traced');
   assert.equal(new Set(tr.edges.map(e => e.txn.id)).size, tr.edges.length, 'no transfer is counted twice');
+});
+
+test('infrastructure age at payment uses event times', () => {
+  const age = infraAgeAtPayment(data, trail);
+  // domain created 2026-11-20 09:58, victim paid 2026-11-21 10:24:31 -> 1 day 26 min
+  assert.equal(age.domainMinutes, 24 * 60 + 27);
+  assert.equal(age.certMinutes, 24 * 60 + 23);
 });
