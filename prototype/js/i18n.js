@@ -607,6 +607,11 @@
   };
   Object.assign(STR, SK_STR);
 
+  Object.assign(STR, {
+    reqTypeCertIn: { en: 'CERT-In: phishing site report', hi: 'CERT-In: फ़िशिंग साइट की रिपोर्ट', hl: 'CERT-In: phishing site report' },
+    unresolvedNext2: { en: 'Next: request this account\'s statement from {bank}.', hi: 'अगला कदम: {bank} से इस खाते का स्टेटमेंट मंगाएँ।', hl: 'Agla kadam: {bank} se is account ka statement mangaayein.' }
+  });
+
   const LANGS = ['en', 'hi', 'hl'];
   let lang = 'hi';
   try { const saved = localStorage.getItem('jm-lang'); if (LANGS.indexOf(saved) !== -1) lang = saved; } catch (e) { /* storage unavailable */ }

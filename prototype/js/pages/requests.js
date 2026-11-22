@@ -12,13 +12,14 @@
     officer: { name: '', designation: '', deadline: '', provisionConfirmed: false, sourcePort: '' }
   };
 
-  const TYPE_KEY = { bankHold: 'reqTypeBankHold', bankStatement: 'reqTypeBankStatement', registrar: 'reqTypeRegistrar', host: 'reqTypeHost' };
-  const TYPE_ICON = { bankHold: '₹', bankStatement: '?', registrar: '@', host: '▤' };
+  const TYPE_KEY = { bankHold: 'reqTypeBankHold', bankStatement: 'reqTypeBankStatement', registrar: 'reqTypeRegistrar', host: 'reqTypeHost', certin: 'reqTypeCertIn' };
+  const TYPE_ICON = { bankHold: '₹', bankStatement: '?', registrar: '@', host: '▤', certin: '!' };
   const SUBJECT = {
     bankHold: 'Request to consider a hold on suspected proceeds of cyber fraud, and to provide account records',
     bankStatement: 'Request for account statement, KYC and beneficiary records',
     registrar: 'Request for registration and account records of a domain used in cyber fraud',
-    host: 'Request for customer and access records of a server used in cyber fraud'
+    host: 'Request for customer and access records of a server used in cyber fraud',
+    certin: 'Report of a phishing website used in cyber-enabled financial fraud'
   };
   const RECORDS = {
     holdConsider: 'Please consider placing a hold on the funds identified above, as per applicable procedure, and confirm the action taken. (The amount is an analytical estimate under the FIFO method, not a confirmed balance.)',
@@ -33,7 +34,10 @@
     otherDomains: 'Other domains held in the same customer account',
     serverCustomer: 'Customer account details for the server using the IP address below',
     billing: 'Billing and payment records for that customer account',
-    preserve: 'Please preserve all of the above records pending further legal process'
+    preserve: 'Please preserve all of the above records pending further legal process',
+    certinExamine: 'Please examine the website above and take action as per CERT-In procedures.',
+    certinCoordinate: 'Please coordinate with the domain registrar and the hosting provider as you consider appropriate.',
+    certinShare: 'Please share any tracking number and related indicators with the undersigned for the case file.'
   };
 
   function valueText(i) {
@@ -53,12 +57,14 @@
       '<div style="text-align:right"><b>Ref:</b> FIR ' + esc(A.data.case.firNo) + '<br>NCRP ' + esc(A.data.case.ncrpAck) + '<br>Case ' + esc(A.data.case.id) + '</div></div>' +
       '<p><b>To:</b> ' + esc(d.recipient.name) + '<br>' + ph(d.recipient.contact, 'contact not public — officer to fill') + '</p>' +
       '<p><b>Subject:</b> ' + esc(SUBJECT[d.type]) + '</p>' +
-      '<p class="legal"><b>Legal provision:</b> Notice under Section 94, Bharatiya Nagarik Suraksha Sanhita, 2023 ' +
-        (o.provisionConfirmed ? '' : '<span class="ph">[officer to verify the applicable provision]</span>') + '</p>' +
-      '<p>In connection with the above case of cyber-enabled financial fraud, you are requested to provide the following records relating to the identifiers below.</p>' +
+      (d.notice === false
+        ? '<p>In connection with the above case of cyber-enabled financial fraud, this is to report a suspected phishing website. The details below come from public records (RDAP, CT log, DNS) and from evidence supplied by the victim; the website was not visited or scanned.</p>'
+        : '<p class="legal"><b>Legal provision:</b> Notice under Section 94, Bharatiya Nagarik Suraksha Sanhita, 2023 ' +
+          (o.provisionConfirmed ? '' : '<span class="ph">[officer to verify the applicable provision]</span>') + '</p>' +
+          '<p>In connection with the above case of cyber-enabled financial fraud, you are requested to provide the following records relating to the identifiers below.</p>') +
       '<table class="ids">' + ids + '</table>' +
       '<ol class="recs">' + recs + '</ol>' +
-      '<p>Please reply by ' + ph(o.deadline, 'deadline') + '. All times above are in IST (UTC+05:30).</p>' +
+      (d.notice === false ? '<p>All times above are in IST (UTC+05:30).</p>' : '<p>Please reply by ' + ph(o.deadline, 'deadline') + '. All times above are in IST (UTC+05:30).</p>') +
       '<div class="sign">' + ph(o.name, 'Signature & name') + '<br>' + ph(o.designation, 'Designation') + '</div>' +
       '<div class="lt-foot">DRAFT prepared with JaanchMitra (prototype, synthetic data). Not sent. To be reviewed, signed and issued by an authorised officer through the proper channel.</div>' +
     '</div>';

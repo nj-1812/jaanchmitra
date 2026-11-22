@@ -69,7 +69,7 @@
       (r ? '<dt>' + t('risk') + '</dt><dd>' + t('band' + r.band.charAt(0).toUpperCase() + r.band.slice(1)) + ' · ' + r.score + '/100</dd>' : '') +
       '</dl>';
     if (role === 'unresolved') {
-      html += '<div class="note">' + esc(t('reasonNoReceiverStatement')) + '. ' + esc(t('unresolvedNext', { bank: acct.bank })) + '</div>';
+      html += '<div class="note">' + esc(t('reasonNoReceiverStatement')) + '. ' + esc(t('unresolvedNext2', { bank: acct.bank })) + ' <a href="requests.html?id=REQ-STMT-' + acct.masked.slice(-4) + '">' + t('stRequest') + '</a>' + '</div>';
       html += '<div class="fig3"><div><b>' + F.formatINR(al.victimAttributed) + '</b><span>' + t('victimAttributed') + '</span></div></div>';
       return html;
     }

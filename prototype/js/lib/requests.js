@@ -107,6 +107,28 @@
       records: ['serverCustomer', 'billing', 'accountLoginIps', 'preserve'],
       estimate: null
     });
+
+    // 5) Report of the phishing website to CERT-In (an incident report, not a legal notice: no provision or reply deadline).
+    //    Address published by CERT-In for incident reporting; checked 22-11-2026.
+    const ev = d.websiteEvidence;
+    drafts.push({
+      id: 'REQ-CERTIN-1', type: 'certin', notice: false,
+      recipient: { name: 'CERT-In Incident Response Help Desk', contact: 'incident@cert-in.org.in', contactSource: 'CERT-In published incident-reporting address (checked 22-11-2026)', routedBy: 'Incident type', routeInput: 'Phishing website' },
+      caseRefs,
+      identifiers: [
+        { label: 'Domain', value: d.domain.name },
+        { label: 'Other names on certificate', value: d.certificate.sans.filter(x => x !== d.domain.name).join(', ') || '—' },
+        { label: 'Registered (RDAP)', value: d.domain.created.value, isTime: true },
+        { label: 'Certificate valid from (CT log)', value: d.certificate.validFrom.value, isTime: true },
+        { label: 'IP address (DNS)', value: d.ip.address + ' · ' + d.ip.asn },
+        { label: 'Observed (DNS) at', value: d.dns[0].observedAt, isTime: true },
+        { label: 'UPI ID shown on the site', value: ev.vpas.join(', ') },
+        { label: 'Phone shown on the site', value: ev.phones.join(', ') },
+        { label: 'Victim payment', value: A.trail.rootTxn.amount, money: true, time: A.trail.rootTxn.time }
+      ],
+      records: ['certinExamine', 'certinCoordinate', 'certinShare'],
+      estimate: null
+    });
     return drafts;
   }
 
@@ -123,8 +145,8 @@
       { key: 'identifiers', ok: draft.identifiers.length > 0 && draft.identifiers.every(i => i.value !== null && i.value !== undefined && i.value !== '') },
       { key: 'timeZone', ok: draft.identifiers.filter(i => i.time || i.isTime).every(i => /[+-]\d\d:\d\d$/.test(i.time || i.value)) },
       { key: 'records', ok: draft.records.length > 0 },
-      { key: 'provision', ok: !!o.provisionConfirmed },
-      { key: 'deadline', ok: !!o.deadline },
+      // An incident report (CERT-In) is not a legal notice: no provision or reply deadline is needed.
+      ...(draft.notice === false ? [] : [{ key: 'provision', ok: !!o.provisionConfirmed }, { key: 'deadline', ok: !!o.deadline }]),
       { key: 'officerName', ok: !!(o.name && o.name.trim()) },
       { key: 'officerDesignation', ok: !!(o.designation && o.designation.trim()) }
     ];

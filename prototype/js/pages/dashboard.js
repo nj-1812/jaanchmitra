@@ -49,7 +49,8 @@
         '<a class="li-go" href="requests.html?id=REQ-STMT-' + acct.masked.slice(-4) + '" aria-label="' + esc(t('reqTitle')) + '">›</a></li>');
     });
     items.push('<li><span class="ico teal" aria-hidden="true">!</span><div><div class="li-main">' + esc(t('actCertIn', { domain: A.data.digital.domain.name })) + '</div>' +
-      '<div class="li-sub"><span class="tag-next">' + esc(t('draftNext')) + '</span></div></div></li>');
+      '<div class="li-sub">' + esc(t('reqTypeCertIn')) + ' · ' + esc(t('rpNotSent')) + '</div></div>' +
+      '<a class="li-go" href="requests.html?id=REQ-CERTIN-1" aria-label="' + esc(t('reqTitle')) + '">›</a></li>');
     // No-scroll rule: show the top step here; the rest live on the Requests page (linked in the card header).
     return items.slice(0, 1).join('');
   }

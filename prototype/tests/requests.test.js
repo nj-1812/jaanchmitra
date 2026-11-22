@@ -13,7 +13,7 @@ const drafts = buildRequests(A, directory);
 const fullOfficer = { name: 'SI Demo Officer', designation: 'Sub-Inspector', provisionConfirmed: true, deadline: '2026-11-25' };
 
 test('drafts are generated for holds, the unresolved hop, the registrar and the host', () => {
-  assert.deepEqual(drafts.map(d => d.id), ['REQ-HOLD-4408', 'REQ-HOLD-9011', 'REQ-STMT-2290', 'REQ-REG-1', 'REQ-HOST-1']);
+  assert.deepEqual(drafts.map(d => d.id), ['REQ-HOLD-4408', 'REQ-HOLD-9011', 'REQ-STMT-2290', 'REQ-REG-1', 'REQ-HOST-1', 'REQ-CERTIN-1']);
 });
 
 test('bank routing uses IFSC first, then the UPI handle', () => {
@@ -57,4 +57,16 @@ test('CGNAT safeguard: shared IPs make the source port mandatory', () => {
   const sharedDraft = Object.assign({}, host, { ip: Object.assign({}, host.ip, { shared: true }) });
   assert.equal(checkCompleteness(sharedDraft, fullOfficer).complete, false);
   assert.equal(checkCompleteness(sharedDraft, Object.assign({ sourcePort: '51234' }, fullOfficer)).complete, true);
+});
+
+test('CERT-In report: real published address, passive identifiers only, no legal-notice checks', () => {
+  const c = drafts.find(x => x.id === 'REQ-CERTIN-1');
+  assert.equal(c.recipient.contact, 'incident@cert-in.org.in');
+  assert.equal(c.notice, false);
+  const labels = c.identifiers.map(i => i.label);
+  ['Domain', 'IP address (DNS)', 'UPI ID shown on the site'].forEach(l => assert.ok(labels.includes(l), l));
+  c.identifiers.filter(i => i.isTime).forEach(i => assert.match(i.value, /\+05:30$/));
+  const keys = checkCompleteness(c, { name: 'IO', designation: 'SI' }).checks.map(k => k.key);
+  assert.ok(!keys.includes('provision') && !keys.includes('deadline'));
+  assert.equal(checkCompleteness(c, { name: 'IO', designation: 'SI' }).complete, true);
 });

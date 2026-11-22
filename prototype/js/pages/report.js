@@ -165,7 +165,7 @@
   }
 
   function requests() {
-    const typeKey = { bankHold: 'reqTypeBankHold', bankStatement: 'reqTypeBankStatement', registrar: 'reqTypeRegistrar', host: 'reqTypeHost' };
+    const typeKey = { bankHold: 'reqTypeBankHold', bankStatement: 'reqTypeBankStatement', registrar: 'reqTypeRegistrar', host: 'reqTypeHost', certin: 'reqTypeCertIn' };
     const rows = drafts.map(d => [esc(d.id), esc(t(typeKey[d.type])), esc(d.recipient.name), esc(d.identifiers.slice(0, 1).map(i => i.label + ': ' + i.value).join('')) + (d.estimate ? ' · ' + F.formatINR(d.estimate) : ''), esc(t('rpNotSent'))]);
     const next = F.priorityList(A.alloc.FIFO, A.trail).map(p => t('actHold', { acct: S.masked(A, p.account), amt: F.formatINR(p.estTraceable), method: 'FIFO' }))
       .concat(A.trail.unresolved.map(u => t('actStatement', { bank: A.trail.accountsById[u.account].bank, acct: S.masked(A, u.account) })))
