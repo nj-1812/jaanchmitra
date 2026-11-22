@@ -36,7 +36,8 @@
     { key: 'navReport', href: 'requests.html', page: 'report' }
   ];
 
-  const LOGO = '<svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 1 L28 6 V16 C28 25 22 31 15 33 C8 31 2 25 2 16 V6 Z" fill="#0f766e" stroke="#ccfbf1" stroke-width="1.5"/><path d="M9 17 L13.5 21.5 L21.5 12.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // Original JaanchMitra crest (not an official or government emblem). Large version: assets/jaanchmitra-crest.svg
+  const LOGO = '<svg width="44" height="44" viewBox="0 0 120 120" role="img" aria-label="JaanchMitra crest"><circle cx="60" cy="60" r="57" fill="#0b1f3a" stroke="#c9a227" stroke-width="3"/><circle cx="60" cy="60" r="44" fill="#102a4c" stroke="#c9a227" stroke-width="1.2"/><path d="M60 24 L85 33 V57 C85 75 74 88 60 95 C46 88 35 75 35 57 V33 Z" fill="#0f766e" stroke="#ccfbf1" stroke-width="1.6"/><g stroke="#ffffff" stroke-linecap="round" fill="none"><circle cx="57" cy="55" r="13" stroke-width="3"/><path d="M66.5 64.5 L77 75" stroke-width="5"/><path d="M50 58 L56 49 L64 56" stroke-width="1.6"/></g><g fill="#ffffff"><circle cx="50" cy="58" r="2.4"/><circle cx="56" cy="49" r="2.4"/><circle cx="64" cy="56" r="2.4"/></g><g fill="#c9a227"><circle cx="60" cy="16" r="1.6"/><circle cx="60" cy="104" r="1.6"/><circle cx="16" cy="60" r="1.6"/><circle cx="104" cy="60" r="1.6"/></g></svg>';
 
   function renderShell(activePage, onLangChange) {
     const header = document.getElementById('app-header');
