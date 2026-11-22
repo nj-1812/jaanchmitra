@@ -23,7 +23,7 @@
   }
 
   function routeBank(account, directory) {
-    const prefix = (account.ifsc || '').slice(0, 5);
+    const prefix = (account.ifsc || '').slice(0, 4).toUpperCase() // bank code = first 4 letters of IFSC;
     if (directory.ifscPrefix[prefix]) return { bank: directory.ifscPrefix[prefix], by: 'IFSC', input: account.ifsc };
     const handle = account.vpa ? account.vpa.split('@')[1] : null;
     if (handle && directory.upiHandle[handle.toLowerCase()]) return { bank: directory.upiHandle[handle.toLowerCase()], by: 'UPI', input: '@' + handle };

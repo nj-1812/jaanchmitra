@@ -9,7 +9,7 @@
   else root.JM_DIRECTORY = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   return {
-    ifscPrefix: { BANKA: 'Bank A', BANKB: 'Bank B', BANKC: 'Bank C', BANKD: 'Bank D', BANKE: 'Bank E' },
+    ifscPrefix: { BNKA: 'Bank A', BNKB: 'Bank B', BNKC: 'Bank C', BNKD: 'Bank D', BNKE: 'Bank E' },
     upiHandle: { banka: 'Bank A', bankb: 'Bank B', bankc: 'Bank C', bankd: 'Bank D', banke: 'Bank E' },
     nodal: {
       'Bank A': { contact: 'nodal.cyber@bank-a.example', source: 'Demo directory' },

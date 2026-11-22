@@ -17,7 +17,7 @@ test('drafts are generated for holds, the unresolved hop, the registrar and the 
 });
 
 test('bank routing uses IFSC first, then the UPI handle', () => {
-  assert.deepEqual(routeBank({ ifsc: 'BANKE000654', vpa: 'x@banke', bank: 'Bank E' }, directory), { bank: 'Bank E', by: 'IFSC', input: 'BANKE000654' });
+  assert.deepEqual(routeBank({ ifsc: 'BNKE0000654', vpa: 'x@banke', bank: 'Bank E' }, directory), { bank: 'Bank E', by: 'IFSC', input: 'BNKE0000654' });
   assert.deepEqual(routeBank({ ifsc: '', vpa: 'growthpay@BankB', bank: '?' }, directory), { bank: 'Bank B', by: 'UPI', input: '@BankB' });
   assert.equal(drafts[0].recipient.name, 'Bank E — Nodal Officer (Cyber)');
 });
