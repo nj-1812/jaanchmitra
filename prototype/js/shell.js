@@ -24,6 +24,9 @@
   }
   function masked(A, id) { return A.trail.accountsById[id].masked; }
 
+  // Three interface languages; each button is labelled in its own language.
+  const LANG_OPTS = [{ code: 'en', label: 'English', htmlLang: 'en' }, { code: 'hi', label: 'हिंदी', htmlLang: 'hi' }, { code: 'hl', label: 'Hinglish', htmlLang: 'hi-Latn' }];
+
   const NAV = [
     { key: 'navDashboard', href: 'index.html', page: 'dashboard' },
     { key: 'navComplaint', page: 'complaint' },
@@ -42,7 +45,9 @@
       '<div class="brand-sub">' + t('appSub') + '</div></div></div>' +
       '<div class="proto-tag">' + t('protoTag') + '</div>' +
       '<div class="header-right"><span class="helpline" title="cybercrime.gov.in">' + t('helplines') + '</span>' +
-      '<button class="lang-btn" id="lang-btn" type="button">' + t('langToggle') + '</button></div>';
+      '<div class="lang-seg" role="group" aria-label="' + t('langLabel') + ' / Language">' +
+        LANG_OPTS.map(o => '<button type="button" data-lang="' + o.code + '" lang="' + o.htmlLang + '" aria-pressed="' + (root.JMI18N.getLang() === o.code) + '"' +
+          (root.JMI18N.getLang() === o.code ? ' class="on"' : '') + '>' + o.label + '</button>').join('') + '</div></div>';
 
     const nav = document.getElementById('app-nav');
     nav.innerHTML = NAV.map(n => {
@@ -50,13 +55,14 @@
       return '<a class="nav-item' + (n.page === activePage ? ' active' : '') + '" href="' + n.href + '"' + (n.page === activePage ? ' aria-current="page"' : '') + '>' + t(n.key) + '</a>';
     }).join('');
 
-    document.getElementById('lang-btn').onclick = () => {
-      root.JMI18N.setLang(root.JMI18N.getLang() === 'hi' ? 'en' : 'hi');
+    header.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
+      if (b.getAttribute('data-lang') === root.JMI18N.getLang()) return;
+      root.JMI18N.setLang(b.getAttribute('data-lang'));
       renderShell(activePage, onLangChange);
       root.JMI18N.applyStatic();
       onLangChange();
-    };
-    document.documentElement.lang = root.JMI18N.getLang();
+    });
+    document.documentElement.lang = root.JMI18N.htmlLang();
   }
 
   function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }

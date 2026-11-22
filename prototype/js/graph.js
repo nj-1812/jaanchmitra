@@ -52,9 +52,9 @@
       const lines = [acct.masked, roleLabel(role)];
       if (role === 'cashout') {
         const cash = A.trail.cashOuts.filter(c => c.account === id).reduce((s, c) => s + c.txn.amount, 0);
-        lines.push((root.JMI18N.getLang() === 'hi' ? 'नकद ' : 'Cash ') + formatINR(cash));
+        lines.push(t('cashShort') + ' ' + formatINR(cash));
       } else if (alloc[id] && alloc[id].estTraceable > 0) {
-        lines.push((root.JMI18N.getLang() === 'hi' ? 'अनु. ' : 'Est. ') + formatINR(alloc[id].estTraceable));
+        lines.push(t('estShort') + ' ' + formatINR(alloc[id].estTraceable));
       }
       return { group: 'nodes', data: { id, label: lines.join('\n'), role, icon: ICONS[ROLE_ICON[role]], level: A.trail.levels[id], kind: 'account' },
         position: pos[id], classes: role };
@@ -91,8 +91,8 @@
     add('ns', 'NS\n' + d.domain.nameservers[0], ICONS.server, anchor.x + colW * 2, top - 170, 'ns');
     const edge = (id, s, tg, label, cls) => els.push({ group: 'edges', classes: cls, data: { id, source: s, target: tg, label, kind: 'link', cls, width: 2 } });
     edge('L-acct-vpa', m.account, vpaId, 'VPA · ' + t('linkStrong'), 'strong');
-    edge('L-web-vpa', 'website', vpaId, t('linkStrong') + ' · ' + (root.JMI18N.getLang() === 'hi' ? 'स्क्रीनशॉट में' : 'on screenshot'), 'strong');
-    edge('L-web-domain', 'website', 'domain', root.JMI18N.getLang() === 'hi' ? 'साइट' : 'site', 'infra');
+    edge('L-web-vpa', 'website', vpaId, t('linkStrong') + ' · ' + t('onScreenshot'), 'strong');
+    edge('L-web-domain', 'website', 'domain', t('siteLabel'), 'infra');
     edge('L-domain-ip', 'domain', 'ip', 'DNS · ' + t('observed') + ' ' + root.JM.istDate(d.dns[0].observedAt), 'infra');
     edge('L-domain-ns', 'domain', 'ns', 'NS', 'infra');
     return els;

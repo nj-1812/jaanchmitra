@@ -50,9 +50,8 @@
     });
     items.push('<li><span class="ico teal" aria-hidden="true">!</span><div><div class="li-main">' + esc(t('actCertIn', { domain: A.data.digital.domain.name })) + '</div>' +
       '<div class="li-sub"><span class="tag-next">' + esc(t('draftNext')) + '</span></div></div></li>');
-    // No-scroll rule: show the top step here; the rest live on the Report & Requests page.
-    const more = items.length - 1;
-    return items.slice(0, 1).join('') + (more > 0 ? '<li class="li-more"><a href="requests.html">+' + more + ' ' + esc(t('moreSteps')) + '</a></li>' : '');
+    // No-scroll rule: show the top step here; the rest live on the Requests page (linked in the card header).
+    return items.slice(0, 1).join('');
   }
 
   function timelineHtml() {
@@ -100,7 +99,7 @@
           '</section>' +
           '<div class="side-col">' +
             '<section class="card"><div class="card-h"><h2>' + t('keyFindings') + '</h2><a class="card-link" href="money-trail.html">' + t('viewAll') + '</a></div><ul class="list">' + findingsHtml() + '</ul></section>' +
-            '<section class="card actions-card"><div class="card-h"><h2>' + t('actions') + '</h2></div><div class="actions-note">' + t('actionsNote') + '</div><ul class="list">' + actionsHtml() + '</ul></section>' +
+            '<section class="card actions-card"><div class="card-h"><h2>' + t('actions') + '</h2><a class="card-link" href="requests.html">' + t('viewAll') + '</a></div><div class="actions-note">' + t('actionsNote') + '</div><ul class="list">' + actionsHtml() + '</ul></section>' +
           '</div>' +
         '</div>' +
         '<section class="card timeline-card"><div class="card-h"><h2>' + t('timelineTitle') + '</h2><span class="small muted">' + t('evDnsObserved') + ' ≠ ' + t('evDomainCreated') + '</span></div>' + timelineHtml() + '</section>' +

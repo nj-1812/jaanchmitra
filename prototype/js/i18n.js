@@ -123,6 +123,17 @@
     cgnatYes: { hi: 'साझा कैरियर IP — सोर्स पोर्ट और सटीक समय (टाइम-ज़ोन सहित) अनिवार्य', en: 'Shared carrier IP — source port and exact time with time zone are mandatory' },
     officerDecides: { hi: 'अधिकारी जाँचकर, हस्ताक्षर करके, उचित माध्यम से स्वयं जारी करेंगे।', en: 'The officer checks, signs and issues it through the proper channel.' },
     reportTab: { hi: 'केस रिपोर्ट', en: 'Case report' },
+    cashShort: { hi: 'नकद', en: 'Cash' },
+    estShort: { hi: 'अनु.', en: 'Est.' },
+    onScreenshot: { hi: 'स्क्रीनशॉट में', en: 'on screenshot' },
+    siteLabel: { hi: 'साइट', en: 'site' },
+    indicativeLoc: { hi: 'संकेतात्मक नेटवर्क स्थान', en: 'Indicative network location' },
+    noteLowercase: { hi: 'तुलना से पहले UPI ID को छोटे अक्षरों में बदला गया। यह मज़बूत कड़ी है, पर व्यक्ति की पहचान का प्रमाण नहीं।', en: 'UPI IDs were lower-cased before comparing. A strong link, but not proof of a person\u2019s identity.' },
+    noteDnsObserved: { hi: 'आज देखा गया DNS यह साबित नहीं करता कि डोमेन पहली बार आज इस IP पर गया।', en: 'DNS observed today does not prove the domain first pointed to this IP today.' },
+    notePassive: { hi: 'सिर्फ़ सार्वजनिक (पैसिव) रिकॉर्ड — संदिग्ध सर्वर से कोई संपर्क नहीं। डेमो डेटा।', en: 'Passive public records only — no contact with the suspect server. Demo data.' },
+    noteIpNotPerson: { hi: 'IP से सिर्फ़ नेटवर्क/होस्टिंग कंपनी पता चलती है, व्यक्ति नहीं। उपयोगकर्ता की जानकारी केवल कानूनी प्रक्रिया से।', en: 'An IP identifies a network/host company, not a person. User details only through legal process.' },
+    noteChakshu: { hi: 'Chakshu (sancharsaathi.gov.in/sfc) पर फ़ोन नंबर की सूचना दी जा सकती है।', en: 'The phone number can be reported on Chakshu (sancharsaathi.gov.in/sfc).' },
+    langLabel: { hi: 'भाषा', en: 'Language' },
     // Money trail page
     viewLabel: { hi: 'दृश्य', en: 'View' },
     viewLayered: { hi: 'चरणबद्ध ग्राफ़ (डिफ़ॉल्ट)', en: 'Layered graph (default)' },
@@ -174,8 +185,80 @@
     DNS: { hi: 'DNS: डोमेन किस IP पर चल रहा है — जिस समय देखा गया।', en: 'DNS: which IP a domain points to — at the time it was observed.' }
   };
 
+
+  // Hinglish: Hindi in Roman script with everyday English terms, as many officers write it.
+  const HL = {
+    appName: 'JaanchMitra', appSub: 'Money-trail aur digital infrastructure jaanch',
+    protoTag: 'Prototype · R4C Hackathon PS05 · Synthetic (demo) data',
+    helplines: 'Financial cyber fraud: 1930 · Emergency: 112', langToggle: 'Hinglish', langLabel: 'Bhasha',
+    navDashboard: 'Dashboard', navComplaint: '1 Shikayat', navStatements: '2 Bank Statements', navTrail: '3 Money Trail',
+    navWebsite: '4 Website aur Numbers', navReport: '5 Report aur Requests', nextBuild: 'agla step', caseLabel: 'Case',
+    kpiLoss: 'Victim ka nuksaan', kpiTraceable: 'Anumanit traceable', kpiHops: 'Hops (charan)', kpiSuspected: 'Sandigdh accounts',
+    kpiDomain: 'Sandigdh domain', kpiUnresolved: 'Unresolved', estimateNote: 'Analytical anumaan hai, recovery ki guarantee nahi',
+    trailTitle: 'Money trail — layered view',
+    caption: '{loss} victim se nikal kar {hops} steps mein {accounts} accounts tak pahuncha. Anumanit {est} abhi bhi traceable ({method}), {unres} unresolved.',
+    openFullTrail: 'Poora money trail kholein →', keyFindings: 'Mukhya findings',
+    findSuspected: '{n} sandigdh mule accounts', findMatch: 'Website ka UPI ID = A/c {acct} ka VPA',
+    findMatchSub: '{vpa} · strong link · source: screenshot + statement', findUnresolved: '{amt} A/c {acct} ko gaya — statement uplabdh nahi',
+    viewAll: 'Sab dekhein →', actions: 'Agle suggested kadam', actionsNote: 'Faisla officer ka. Kuch bhi apne-aap nahi bheja jaata.',
+    actHold: 'A/c {acct} par hold request taiyaar karein (anumanit {amt}, {method})', actStatement: '{bank} se A/c {acct} ka statement maangne ka draft',
+    actCertIn: 'Phishing domain {domain} ki report CERT-In ko (incident@cert-in.org.in)', moreSteps: 'aur kadam — Requests page par →',
+    draftNext: 'Draft page: agla step', timelineTitle: 'Timeline (financial + digital)',
+    evDomainCreated: 'Domain register hua', evCertValidFrom: 'Certificate valid from', evVictimPayment: 'Victim ne payment kiya',
+    evTransfer: 'Aage transfer', evCashOut: 'Cash nikala gaya', evDnsObserved: 'DNS dekha gaya (observation, event nahi)',
+    evUnresolved: 'Unresolved transfer', observed: 'dekha gaya',
+    roleVictim: 'Victim', roleMule: 'Sandigdh mule', roleOnTrail: 'Trail par account', roleCashout: 'Cash-out account', roleUnresolved: 'Statement uplabdh nahi',
+    linkConfirmed: 'Pakka (confirmed)', linkProbable: 'Sambhavit (probable)', linkUnresolved: 'Unresolved', linkStrong: 'Strong', linkWeak: 'Kamzor (weak)',
+    reasonRrnInBoth: 'Wahi reference number (RRN) dono bank statements mein', reasonAmountAndTime: 'Same amount, {sec} second ke andar; receiver row mein RRN nahi',
+    reasonNoReceiverStatement: 'Receiver account ka statement uplabdh nahi',
+    bandLow: 'Kam', bandMedium: 'Madhyam', bandHigh: 'Uchch', bandCritical: 'Gambhir',
+    R1: 'Tez aana-jaana', R2: 'Pass-through', R3: 'Account khaali', R4: 'Poore hazaar ki rakam', R5: 'Victim se juda', R6: 'Turant cash nikasi',
+    R1why: '{in} aaya aur {min} minute mein {out} aage bhej diya', R2why: 'Jitna aaya lagbhag utna hi nikla (ratio {ratio})',
+    R3why: 'Account khaali: peak {peak} se ghat kar {closing}', R4why: '{total} mein se {round} transactions poore hazaar mein',
+    R5why: 'Victim ke paise ki trail mein hop {level} par', R6why: 'Paisa aane ke {min} minute mein {amount} cash nikala',
+    reqTitle: 'Request drafts', reqDraftsList: 'Drafts', reqTypeBankHold: 'Bank: hold par vichar + records', reqTypeBankStatement: 'Bank: statement aur KYC',
+    reqTypeRegistrar: 'Registrar: domain records', reqTypeHost: 'Hosting: server records', officer: 'Jaari karne wale officer',
+    officerName: 'Naam', officerDesignation: 'Pad (designation)', deadlineLabel: 'Jawab ki antim tithi', provisionLabel: 'Maine legal provision check kar liya hai',
+    sourcePortLabel: 'Source port (CGNAT ke liye zaroori)', print: 'Print / PDF save karein',
+    letterLangNote: 'Letter English mein draft hai (bank/company ke liye). Kuch bhi bheja nahi jaata.',
+    checkerTitle: 'Completeness check', complete: 'Poora', incomplete: 'Adhoora', missingN: '{n} kami',
+    chk_caseRef: 'FIR / NCRP reference', chk_recipient: 'Recipient', chk_recipientContact: 'Recipient contact (public na ho to officer bharein)',
+    chk_identifiers: 'Sahi identifiers (account, IFSC, RRN, domain, IP)', chk_timeZone: 'Har time ke saath time zone', chk_records: 'Maange gaye records',
+    chk_provision: 'Legal provision verify kiya', chk_deadline: 'Jawab ki antim tithi', chk_officerName: 'Officer ka naam', chk_officerDesignation: 'Officer ka pad',
+    chk_cgnatPort: 'Shared IP (CGNAT): source port + exact time', routing: 'Kise bhejein — kaise tay hua', routedBy: '{input} se {by} dwara tay',
+    contactSource: 'Contact ka source', cgnatNo: 'IP type: {type} — shared carrier IP nahi, port zaroori nahi',
+    cgnatYes: 'Shared carrier IP — source port aur exact time (time zone ke saath) zaroori', officerDecides: 'Officer check karke, sign karke, sahi channel se khud jaari karenge.',
+    reportTab: 'Case report', viewLabel: 'View', viewLayered: 'Layered graph (default)', viewRelationship: 'Relationship graph', viewSankey: 'Sankey flow',
+    viewTimeline: 'Timeline aur replay', method: 'Allocation method', filterHops: 'Hop level', filterLinks: 'Link ka type', search: 'Account / VPA / RRN khojein',
+    reset: 'Reset', detailsTitle: 'Details', detailsHint: 'Kisi account ya arrow par click karein — uska kaaran aur saboot yahan dikhega.',
+    bank: 'Bank', hop: 'Hop', risk: 'Risk', observedBalance: 'Statement mein balance', victimAttributed: 'Victim ka aaya paisa', estTraceable: 'Anumanit traceable',
+    whyFlagged: 'Kyon flag hua', noRules: 'Koi rule laagu nahi hua', evidence: 'Saboot', amount: 'Rakam', time: 'Samay', rail: 'Rail', linkClass: 'Link',
+    senderRow: 'Bhejne wale ka statement', receiverRow: 'Paane wale ka statement', notAvailable: 'uplabdh nahi', victimShare: 'Ismein victim ka paisa',
+    page: 'p.', row: 'row', legend: 'Legend', nodeWebsite: 'Website saboot', nodeDomain: 'Sandigdh domain', nodeIp: 'IP (sanketik)',
+    relCaption: 'Website par dikha UPI ID usi VPA se match karta hai jisne victim ka paisa liya. IP/hosting sirf sanket hai, pehchaan nahi.',
+    unresolvedNext: 'Agla kadam: {bank} se is account ka statement maangein (Requests page par draft)', back: '← Dashboard',
+    cashShort: 'Cash', estShort: 'Anu.', onScreenshot: 'screenshot mein', siteLabel: 'site', indicativeLoc: 'Sanketik network location',
+    noteLowercase: 'Compare karne se pehle UPI ID ko small letters mein badla gaya. Yeh strong link hai, par kisi vyakti ki pehchaan ka saboot nahi.',
+    noteDnsObserved: 'Aaj dekha gaya DNS yeh saabit nahi karta ki domain pehli baar aaj is IP par gaya.',
+    notePassive: 'Sirf public (passive) records — sandigdh server se koi sampark nahi. Demo data.',
+    noteIpNotPerson: 'IP se sirf network/hosting company pata chalti hai, vyakti nahi. User ki jaankari sirf kanooni prakriya se.',
+    noteChakshu: 'Phone number ki report Chakshu (sancharsaathi.gov.in/sfc) par ki ja sakti hai.'
+  };
+  Object.keys(HL).forEach(k => { if (STR[k]) STR[k].hl = HL[k]; });
+  const JARGON_HL = {
+    RRN: 'RRN/UTR: bank transfer ka reference number. Dono banks ke statement mein same number ho to link pakka hota hai.',
+    VPA: 'VPA: UPI ID, jaise name@bank, jo kisi bank account se juda hota hai.',
+    IFSC: 'IFSC: 11 character ka bank branch code.',
+    ASN: 'ASN: network chalane wali company ka number (jaise hosting company). Yeh vyakti ki pehchaan nahi hai.',
+    RDAP: 'RDAP: domain registration ki public jaankari (registrar, dates).',
+    CT: 'CT log: SSL certificates ka public record.',
+    DNS: 'DNS: domain kis IP par chal raha hai — jis samay dekha gaya.'
+  };
+  Object.keys(JARGON_HL).forEach(k => { JARGON[k].hl = JARGON_HL[k]; });
+
+  const LANGS = ['en', 'hi', 'hl'];
   let lang = 'hi';
-  try { const saved = localStorage.getItem('jm-lang'); if (saved === 'hi' || saved === 'en') lang = saved; } catch (e) { /* storage unavailable */ }
+  try { const saved = localStorage.getItem('jm-lang'); if (LANGS.indexOf(saved) !== -1) lang = saved; } catch (e) { /* storage unavailable */ }
 
   function t(key, params) {
     const entry = STR[key];
@@ -184,12 +267,14 @@
     return s;
   }
   function pick(obj) { return obj && typeof obj === 'object' ? (obj[lang] || obj.en) : obj; }
-  function jargon(key) { return JARGON[key] ? JARGON[key][lang] : ''; }
+  function htmlLang() { return lang === 'hl' ? 'hi-Latn' : lang; }
+  function jargon(key) { return JARGON[key] ? (JARGON[key][lang] || JARGON[key].en) : ''; }
   function getLang() { return lang; }
   function setLang(l) {
+    if (LANGS.indexOf(l) === -1) return;
     lang = l;
     try { localStorage.setItem('jm-lang', l); } catch (e) { /* ignore */ }
-    document.documentElement.lang = l;
+    if (typeof document !== 'undefined') document.documentElement.lang = htmlLang();
   }
   function applyStatic(rootEl) {
     (rootEl || document).querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
@@ -197,5 +282,6 @@
     (rootEl || document).querySelectorAll('[data-jargon]').forEach(el => { el.title = jargon(el.getAttribute('data-jargon')); });
   }
 
-  root.JMI18N = { t, pick, jargon, getLang, setLang, applyStatic };
+  root.JMI18N = { t, pick, jargon, getLang, setLang, applyStatic, htmlLang, LANGS, _STR: STR, _JARGON: JARGON };
+  if (typeof module === 'object' && module.exports) module.exports = root.JMI18N;
 })(typeof self !== 'undefined' ? self : this);

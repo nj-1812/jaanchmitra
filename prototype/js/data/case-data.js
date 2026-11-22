@@ -14,16 +14,17 @@
   return {
     case: {
       id: 'JM/2026/0142',
-      title: { hi: 'UPI निवेश धोखाधड़ी', en: 'UPI investment scheme fraud' },
-      station: { hi: 'साइबर पुलिस थाना, जयपुर (डेमो)', en: 'Cyber Police Station, Jaipur (demo)' },
-      status: { hi: 'जांच जारी', en: 'Under investigation' },
+      title: { hi: 'UPI निवेश धोखाधड़ी', en: 'UPI investment scheme fraud', hl: 'UPI investment dhokhadhadi' },
+      station: { hi: 'साइबर पुलिस थाना, जयपुर (डेमो)', en: 'Cyber Police Station, Jaipur (demo)', hl: 'Cyber Police Thana, Jaipur (demo)' },
+      status: { hi: 'जांच जारी', en: 'Under investigation', hl: 'Jaanch jaari' },
       ncrpAck: '31411260012345 (demo)',
       firNo: '0142/2026 (demo)',
       complaintReceived: '2026-11-21T12:05:00+05:30',
       victimTxnId: 'T1',
       summary: {
         hi: 'पीड़ित ने एक फ़र्ज़ी निवेश वेबसाइट के कहने पर UPI से ₹4,50,000 भेजे।',
-        en: 'The victim sent ₹4,50,000 by UPI after being lured by a fake investment website.'
+        en: 'The victim sent ₹4,50,000 by UPI after being lured by a fake investment website.',
+        hl: 'Victim ne ek fake investment website ke jhaanse mein aakar UPI se ₹4,50,000 bheje.'
       }
     },
 
@@ -161,12 +162,12 @@
       ip: {
         address: '203.0.113.45', version: 'IPv4', asn: 'AS64500', asnName: 'Host A Cloud (demo)',
         type: 'cloud', reverseDns: 'vps-45.host-a.example', tor: false, vpn: false,
-        indicativeLocation: { value: { hi: 'सिंगापुर', en: 'Singapore' }, source: 'GeoLite2 (demo)' },
+        indicativeLocation: { value: { hi: 'सिंगापुर', en: 'Singapore', hl: 'Singapore' }, source: 'GeoLite2 (demo)' },
         abuseContact: 'abuse@host-a.example', lookedUpAt: '2026-11-22T09:17:00+05:30'
       },
       // Supplied by the investigator (screenshot from the victim's phone) — never fetched from the live site.
       websiteEvidence: {
-        file: 'victim_screenshot_01.png', suppliedBy: { hi: 'जांच अधिकारी', en: 'Investigating officer' },
+        file: 'victim_screenshot_01.png', suppliedBy: { hi: 'जांच अधिकारी', en: 'Investigating officer', hl: 'Jaanch adhikari (IO)' },
         vpas: ['GrowthPay@BankB'], phones: ['+91 90000 00001']
       }
     }

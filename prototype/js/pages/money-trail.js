@@ -114,13 +114,13 @@
         '<dl class="kv"><dt>' + t('linkClass') + '</dt><dd><span class="pill strong">' + t('linkStrong') + '</span></dd>' +
         '<dt>' + t('nodeWebsite') + '</dt><dd>' + esc(m.evidenceValue) + '<br><span class="ev">' + esc(d.websiteEvidence.file) + ' · ' + esc(I.pick(d.websiteEvidence.suppliedBy)) + '</span></dd>' +
         '<dt>' + t('senderRow') + '</dt><dd>' + esc(m.accountValue) + '<br><span class="ev">' + esc(A.trail.accountsById[m.account].statement.file) + '</span></dd></dl>' +
-        '<div class="note">' + (I.getLang() === 'hi' ? 'तुलना से पहले UPI ID को छोटे अक्षरों में बदला गया। यह मज़बूत कड़ी है, पर व्यक्ति की पहचान का प्रमाण नहीं।' : 'UPI IDs were lower-cased before comparing. A strong link, but not proof of a person’s identity.') + '</div>';
+        '<div class="note">' + esc(t('noteLowercase')) + '</div>';
     }
     if (id === 'L-domain-ip') {
       return '<h2 style="margin:0;font-size:17px">' + esc(d.domain.name) + ' → ' + esc(d.ip.address) + '</h2>' +
         '<dl class="kv"><dt><span class="jargon" data-jargon="DNS">DNS</span></dt><dd>' + esc(t('evDnsObserved')) + '<br>' + F.istDateTime(d.dns[0].observedAt) + '</dd>' +
         '<dt>Source</dt><dd>' + esc(d.dns[0].source) + '</dd></dl>' +
-        '<div class="note">' + (I.getLang() === 'hi' ? 'आज देखा गया DNS यह साबित नहीं करता कि डोमेन पहली बार आज इस IP पर गया।' : 'DNS observed today does not prove the domain first pointed to this IP today.') + '</div>';
+        '<div class="note">' + esc(t('noteDnsObserved')) + '</div>';
     }
     return '<div class="muted small">' + esc(id) + '</div>';
   }
@@ -135,18 +135,18 @@
       '<dt><span class="jargon" data-jargon="CT">CT</span></dt><dd>' + esc(d.certificate.issuer) + ' · valid from ' + F.istDateTime(d.certificate.validFrom.value) + '<br>' + d.certificate.sans.map(esc).join(', ') + '</dd>' +
       '<dt>Abuse</dt><dd>' + esc(d.domain.abuseContact) + '</dd>' +
       '<dt>Looked up</dt><dd>' + F.istDateTime(d.domain.lookedUpAt) + '</dd></dl>' +
-      '<div class="note">' + (I.getLang() === 'hi' ? 'सिर्फ़ सार्वजनिक (पैसिव) रिकॉर्ड — संदिग्ध सर्वर से कोई संपर्क नहीं। डेमो डेटा।' : 'Passive public records only — no contact with the suspect server. Demo data.') + '</div>';
+      '<div class="note">' + esc(t('notePassive')) + '</div>';
     if (id === 'ip') return '<h2 style="margin:0;font-size:17px">' + esc(d.ip.address) + '</h2><dl class="kv">' +
       '<dt><span class="jargon" data-jargon="ASN">ASN</span></dt><dd>' + esc(d.ip.asn) + ' · ' + esc(d.ip.asnName) + '</dd>' +
       '<dt>Type</dt><dd>' + esc(d.ip.type) + ' · Tor: ' + (d.ip.tor ? 'yes' : 'no') + ' · VPN: ' + (d.ip.vpn ? 'yes' : 'no') + '</dd>' +
       '<dt>rDNS</dt><dd>' + esc(d.ip.reverseDns) + '</dd>' +
-      '<dt>' + (I.getLang() === 'hi' ? 'संकेतात्मक नेटवर्क स्थान' : 'Indicative network location') + '</dt><dd>' + esc(I.pick(d.ip.indicativeLocation.value)) + '<br><span class="ev">source: ' + esc(d.ip.indicativeLocation.source) + '</span></dd>' +
+      '<dt>' + t('indicativeLoc') + '</dt><dd>' + esc(I.pick(d.ip.indicativeLocation.value)) + '<br><span class="ev">source: ' + esc(d.ip.indicativeLocation.source) + '</span></dd>' +
       '<dt>Abuse</dt><dd>' + esc(d.ip.abuseContact) + '</dd></dl>' +
-      '<div class="note">' + (I.getLang() === 'hi' ? 'IP से सिर्फ़ नेटवर्क/होस्टिंग कंपनी पता चलती है, व्यक्ति नहीं। उपयोगकर्ता की जानकारी केवल कानूनी प्रक्रिया से।' : 'An IP identifies a network/host company, not a person. User details only through legal process.') + '</div>';
+      '<div class="note">' + esc(t('noteIpNotPerson')) + '</div>';
     if (id === 'website') return '<h2 style="margin:0;font-size:17px">' + t('nodeWebsite') + '</h2><dl class="kv">' +
       '<dt>File</dt><dd>' + esc(d.websiteEvidence.file) + '</dd><dt>By</dt><dd>' + esc(I.pick(d.websiteEvidence.suppliedBy)) + '</dd>' +
       '<dt>UPI ID</dt><dd>' + d.websiteEvidence.vpas.map(esc).join(', ') + '</dd><dt>Phone</dt><dd>' + d.websiteEvidence.phones.map(esc).join(', ') + '</dd></dl>' +
-      '<div class="note">' + (I.getLang() === 'hi' ? 'Chakshu (sancharsaathi.gov.in/sfc) पर फ़ोन नंबर की सूचना दी जा सकती है।' : 'The phone number can be reported on Chakshu (sancharsaathi.gov.in/sfc).') + '</div>';
+      '<div class="note">' + esc(t('noteChakshu')) + '</div>';
     return '<h2 style="margin:0;font-size:17px">' + esc(cy.getElementById(id).data('label')) + '</h2>';
   }
 
