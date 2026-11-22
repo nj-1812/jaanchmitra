@@ -94,7 +94,20 @@
     const img = state.graphPng ? '<img class="rp-graph" alt="' + esc(t('rpS4')) + '" src="' + state.graphPng + '">' : '<div class="rp-graph wait">' + esc(t('rpDrawing')) + '</div>';
     return ['<p>' + esc(t('caption', { loss: F.formatINR(T.victimLoss), hops: A.trail.maxLevel, accounts: Object.keys(A.trail.levels).length - 1,
       est: F.formatINR(T.estTraceable), method: 'FIFO', unres: F.formatINR(T.unresolved) })) + '</p>' + img +
-      '<div class="rp-legend legend">' + root.JMGraph.legendHtml(false) + '</div><p class="small muted">' + esc(t('rpGraphNote')) + '</p>'];
+      '<div class="rp-legend legend">' + root.JMGraph.legendHtml(false) + '</div><p class="small muted">' + esc(t('rpGraphNote')) + '</p>',
+      sankeyPage()];
+  }
+
+  // Where the money went: the same Sankey as the money-trail page (FIFO), static for print, with the adds-up check.
+  function sankeyPage() {
+    if (!F.buildSankey) return '';
+    const tt = A.alloc.FIFO.totals, model = F.buildSankey(A.data, A.trail, A.alloc.FIFO);
+    F.layoutSankey(model, { width: 780, height: 330, gap: 18, labelRoom: 150, padTop: 10, padBottom: 10 });
+    const ok = Math.abs(tt.victimLoss - model.sinkTotal) < 0.5 && !model.imbalance.length;
+    const svg = S.sankeySvg(A, model, 780, 330, t('skTitle'), false).replace(/ tabindex="0" role="button"/g, '').replace('<svg ', '<svg preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto" ');
+    return '<h3>' + esc(t('skTitle')) + '</h3><p>' + esc(t('skCaption', { loss: F.formatINR(tt.victimLoss), cash: F.formatINR(tt.withdrawn), held: F.formatINR(tt.estTraceable), unres: F.formatINR(tt.unresolved), method: 'FIFO' })) + '</p>' +
+      '<p class="' + (ok ? 'rp-ok' : 'rp-red') + '">' + esc(ok ? t('skAdds', { cash: F.formatINR(tt.withdrawn), held: F.formatINR(tt.estTraceable), unres: F.formatINR(tt.unresolved), loss: F.formatINR(tt.victimLoss) }) : t('skNotAdds', { diff: F.formatINR(Math.abs(tt.victimLoss - model.sinkTotal)) })) + '</p>' +
+      '<div class="rp-sankey">' + svg + '</div><p class="small muted">' + esc(t('estimateNote')) + '.</p>';
   }
 
   function transfers() {

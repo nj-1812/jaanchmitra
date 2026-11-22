@@ -1,4 +1,4 @@
-@import url('fonts.css?v=20261122-6f7b4cc');
+@import url('fonts.css?v=20261122-7d03b87');
 /* JaanchMitra prototype — no-scroll, graph-first layout for general police officers.
    Target: fits 1366×768 without page scrolling. Navy / teal / neutral palette, no gradients. */
 :root {
@@ -259,6 +259,9 @@ main { min-height: 0; padding: 10px 14px 12px; }
 .rp-lc.confirmed { color: var(--green); } .rp-lc.probable { color: var(--amber); } .rp-lc.unresolved { color: var(--red); }
 .rp-graph { display: block; width: 100%; height: 330px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 6px; margin: 6px 0; }
 .rp-graph.wait { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.rp-ok { color: var(--green); font-weight: 700; }
+.rp-sankey { border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px; }
+.rp-sankey .sk-band { cursor: default; }
 .rp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; }
 .rp-acct { border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 9px; margin-bottom: 6px; }
 .rp-acct-h { font-weight: 800; color: var(--navy); }
@@ -375,6 +378,28 @@ main { min-height: 0; padding: 10px 14px 12px; }
 #rp-slider { width: 100%; accent-color: var(--teal); }
 .rp-event { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; border-left: 4px solid var(--teal); padding-left: 8px; }
 .rp-event.obs { border-left: 4px dashed var(--faint); }
+
+/* ---------- Sankey view (money trail) ---------- */
+.sk-check { margin: 6px 12px 0; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 8px; }
+.sk-check.ok { background: #dcfce7; color: var(--green); }
+.sk-check.bad { background: var(--red-bg); color: var(--red); }
+.sk-hint { display: none; padding: 2px 12px 0; }
+.sk-wrap { overflow-x: auto; overflow-y: hidden; }
+.sk-box { height: 100%; min-width: 680px; }
+.sk-svg { display: block; font-family: var(--font); }
+.sk-band { fill-opacity: .42; cursor: pointer; transition: fill-opacity .15s; }
+.sk-band.k-held { fill-opacity: .55; } .sk-band.k-cash { fill-opacity: .5; }
+.sk-band.c-unresolved, .sk-band.k-unres { stroke: #475569; stroke-dasharray: 4 3; stroke-width: 1; }
+.sk-band:hover, .sk-band:focus-visible { fill-opacity: .75; outline: none; }
+.sk-band.sel { fill-opacity: .85; }
+.sk-band.dim { fill-opacity: .1; }
+.sk-node { cursor: pointer; }
+.sk-node:focus-visible rect { stroke: var(--teal-2); stroke-width: 3; }
+.sk-node.dim { opacity: .3; }
+.sk-node.sel rect { stroke: var(--teal-2); stroke-width: 3; }
+.sk-node text { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; fill: var(--ink); }
+.sk-l1 { font-size: 12px; font-weight: 700; } .sk-l2 { font-size: 12px; } .sk-l3 { font-size: 10.5px; fill: var(--muted) !important; }
+.sk-hatch-sw { background: repeating-linear-gradient(45deg, #475569 0 3px, #94a3b8 3px 7px); }
 
 /* =====================================================================================
    RESPONSIVE LAYOUT
@@ -541,6 +566,8 @@ main { min-height: 0; padding: 10px 14px 12px; }
   /* money trail */
   .trail { grid-template-columns: minmax(0, 1fr); grid-template-areas: "center" "details" "left"; }
   .trail-center .graph-box { height: 58vh; min-height: 340px; }
+  .sk-hint { display: block; }
+  .trail-center .graph-box.sk-wrap { height: 440px; }
   .replay { grid-template-columns: 1fr; }
   .kv { grid-template-columns: 110px 1fr; }
 

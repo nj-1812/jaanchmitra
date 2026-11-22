@@ -8,7 +8,7 @@
   const params = new URLSearchParams(location.search);
   const levelsPresent = Array.from(new Set(Object.values(A.trail.levels))).sort();
   const state = {
-    view: ['relationship', 'timeline'].indexOf(params.get('view')) !== -1 ? params.get('view') : 'layered',
+    view: ['relationship', 'timeline', 'sankey'].indexOf(params.get('view')) !== -1 ? params.get('view') : 'layered',
     step: 0,
     method: 'FIFO',
     levels: new Set(levelsPresent),
@@ -33,7 +33,7 @@
       '<div><h3>' + t('viewLabel') + '</h3>' +
         opt('view', 'layered', state.view === 'layered', t('viewLayered')) +
         opt('view', 'relationship', state.view === 'relationship', t('viewRelationship')) +
-        opt('view', 'sankey', false, t('viewSankey') + ' <span class="tag-next">' + t('nextBuild') + '</span>', true) +
+        opt('view', 'sankey', state.view === 'sankey', t('viewSankey')) +
         opt('view', 'timeline', state.view === 'timeline', t('viewTimeline')) + '</div>' +
       '<div><h3>' + t('method') + '</h3><div class="seg" role="group"><button type="button" data-method="FIFO" class="' + (state.method === 'FIFO' ? 'on' : '') + '">FIFO</button>' +
         '<button type="button" data-method="LIFO" class="' + (state.method === 'LIFO' ? 'on' : '') + '">LIFO</button></div></div>' +
@@ -46,6 +46,8 @@
 
   function caption() {
     if (state.view === 'relationship') return t('relCaption');
+    if (state.view === 'sankey') { const tt = A.alloc[state.method].totals;
+      return t('skCaption', { loss: F.formatINR(tt.victimLoss), cash: F.formatINR(tt.withdrawn), held: F.formatINR(tt.estTraceable), unres: F.formatINR(tt.unresolved), method: state.method }); }
     const tot = A.alloc[state.method].totals;
     return t('caption', { loss: F.formatINR(tot.victimLoss), hops: A.trail.maxLevel, accounts: Object.keys(A.trail.levels).length - 1,
       est: F.formatINR(tot.estTraceable), method: state.method, unres: F.formatINR(tot.unresolved) });
@@ -151,6 +153,14 @@
 
   function renderDetails() {
     const box = document.getElementById('details');
+    if (state.view === 'sankey') {
+      const id = state.selected; let html = null;
+      if (id && A.trail.accountsById[id]) html = accountDetails(id);
+      else if (id && A.trail.edges.some(e => e.txn.id === id)) html = edgeDetails(id);
+      else if (id && /^(cash|held|unres)(:|$)/.test(id)) html = sinkDetails(id.split(':')[0]);
+      box.innerHTML = '<h3>' + t('detailsTitle') + '</h3>' + (html || '<div class="muted">' + t('skHint') + '</div>');
+      I.applyStatic(box); return;
+    }
     if (!state.selected || !cy || cy.getElementById(state.selected).empty()) {
       box.innerHTML = '<h3>' + t('detailsTitle') + '</h3><div class="muted">' + t('detailsHint') + '</div>';
       return;
@@ -165,6 +175,7 @@
   }
 
   function applyFilters() {
+    if (state.view === 'sankey') return applySankeyFilters();
     if (!cy) return;
     cy.batch(() => {
       cy.elements().removeClass('hidden faded focus');
@@ -257,7 +268,65 @@
     if (ev.key === 'ArrowLeft') { stopTimer(); setStep(state.step - 1); }
   });
 
+  /* ---------- Sankey: where the victim's money went (drawn as SVG from the allocation; no new figures) ---------- */
+  let sk = null, skRO = null;
+  const SK_COLORS = S.SK_COLORS;
+  const sinkLabel = id => t({ cash: 'skCash', held: 'skHeld', unres: 'skUnres' }[id]);
+  function sinkDetails(kind) {
+    const m = sk && sk.model; if (!m) return '';
+    const ls = m.links.filter(l => l.target === kind);
+    const text = { cash: t('skSinkCashText'), held: t('skSinkHeldText', { method: state.method }), unres: t('skSinkUnresText') }[kind];
+    return '<h2 style="margin:0;font-size:17px">' + esc(sinkLabel(kind)) + ' · ' + F.formatINR(ls.reduce((a, l) => a + l.value, 0)) + '</h2>' +
+      '<div class="small">' + esc(text) + '</div><dl class="kv">' + ls.map(l => '<dt>' + esc(S.masked(A, l.source)) + '</dt><dd>' + F.formatINR(l.value) +
+        (l.txnIds.length ? ' <span class="ev">' + esc(l.txnIds.join(', ')) + '</span>' : '') + '</dd>').join('') + '</dl>' +
+      (kind === 'held' ? '<div class="ev">' + esc(t('estimateNote')) + '</div>' : '');
+  }
+  function drawSankey() {
+    const box = document.getElementById('sk-box'); if (!box) return;
+    const model = F.buildSankey(A.data, A.trail, A.alloc[state.method]);
+    const W = Math.max(box.clientWidth, 680), H = Math.max(box.clientHeight - 4, 300);
+    F.layoutSankey(model, { width: W, height: H, gap: 22, labelRoom: 160, padTop: 16, padBottom: 16 });
+    sk = { model };
+    box.innerHTML = S.sankeySvg(A, model, W, H, caption(), true);
+    const pick = id => { state.selected = id; applySankeyFilters(); renderDetails();
+      if (typeof matchMedia === 'function' && matchMedia('(max-width: 699px)').matches) S.revealOnSmall(document.getElementById('details')); };
+    box.querySelectorAll('[data-id]').forEach(el => {
+      el.addEventListener('click', e => { e.stopPropagation(); pick(el.getAttribute('data-id')); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(el.getAttribute('data-id')); } });
+    });
+    box.querySelector('svg').addEventListener('click', () => { state.selected = null; applySankeyFilters(); renderDetails(); });
+    applySankeyFilters(); renderDetails();
+    if (skRO && skRO.box !== box) { skRO.disconnect(); skRO = null; }
+    if (!skRO && typeof ResizeObserver === 'function') {
+      let last = box.clientWidth + 'x' + box.clientHeight, tmr = null;
+      skRO = new ResizeObserver(() => { const b = document.getElementById('sk-box'); if (!b || state.view !== 'sankey') return;
+        const now = b.clientWidth + 'x' + b.clientHeight; if (now === last) return; last = now; clearTimeout(tmr); tmr = setTimeout(drawSankey, 120); });
+      skRO.observe(box); skRO.box = box;
+    }
+  }
+  function applySankeyFilters() {
+    const box = document.getElementById('sk-box'); if (!box || !sk) return;
+    const q = state.search.trim().toLowerCase();
+    const levelOf = id => (sk.model.nodes.find(n => n.id === id) || {}).level;
+    const hitNode = id => { const a = A.trail.accountsById[id]; return !!q && !!a && (a.masked.toLowerCase().includes(q) || (a.vpa || '').toLowerCase().includes(q)); };
+    box.querySelectorAll('.sk-band').forEach(p => {
+      const cls = p.getAttribute('data-cls'), src = p.getAttribute('data-src'), id = p.getAttribute('data-id');
+      const lvlOk = state.levels.has(levelOf(src));
+      const clsOk = !p.classList.contains('k-transfer') || state.classes.has(cls);
+      const sel = state.selected && (state.selected === id || state.selected === src || (p.classList.contains('k-transfer') && state.selected === (sk.model.links.find(l => l.id === id) || {}).target));
+      p.classList.toggle('dim', !(lvlOk && clsOk) || (!!state.selected && !sel) || (!!q && !hitNode(src)));
+      p.classList.toggle('sel', !!sel);
+    });
+    box.querySelectorAll('.sk-node').forEach(g => {
+      const id = g.getAttribute('data-id'), lvl = +g.getAttribute('data-level');
+      const lvlOk = !A.trail.accountsById[id] || state.levels.has(lvl);
+      g.classList.toggle('dim', !lvlOk || (!!q && A.trail.accountsById[id] && !hitNode(id)));
+      g.classList.toggle('sel', state.selected === id);
+    });
+  }
+
   function drawGraph() {
+    if (state.view === 'sankey') { if (cy) { cy.destroy(); cy = null; } drawSankey(); return; }
     if (cy) cy.destroy();
     cy = root.JMGraph.render(document.getElementById('cy'), A, { mode: state.view === 'relationship' ? 'relationship' : 'layered', method: state.method,
       onSelect: el => { state.selected = el ? el.id() : null; applyFilters(); renderDetails();
@@ -270,6 +339,20 @@
     renderDetails();
   }
 
+  function sankeyFrame() {
+    const tt = A.alloc[state.method].totals, m = F.buildSankey(A.data, A.trail, A.alloc[state.method]);
+    const diff = tt.victimLoss - m.sinkTotal;
+    const sw = (c, txt, extra) => '<span class="lg"><i class="lg-node" style="background:' + c + (extra || '') + '"></i>' + esc(txt) + '</span>';
+    return '<div class="sk-check ' + (Math.abs(diff) < 0.5 && !m.imbalance.length ? 'ok' : 'bad') + '">' + (Math.abs(diff) < 0.5 && !m.imbalance.length
+        ? esc(t('skAdds', { cash: F.formatINR(tt.withdrawn), held: F.formatINR(tt.estTraceable), unres: F.formatINR(tt.unresolved), loss: F.formatINR(tt.victimLoss) }))
+        : '✗ ' + esc(t('skNotAdds', { diff: F.formatINR(Math.abs(diff)) }))) + '</div>' +
+      '<div class="sk-hint small muted">' + esc(t('skScroll')) + '</div>' +
+      '<div class="graph-box sk-wrap" data-hscroll><div class="sk-box" id="sk-box"></div></div>' +
+      '<div class="legend">' + sw('#64748b', t('skBandTransfer')) + '<span class="lg"><i class="lg-node sk-hatch-sw"></i>' + esc(t('skBandProbable')) + '</span>' +
+        sw(SK_COLORS.cash, t('skCash')) + sw(SK_COLORS.held, t('skHeld')) + sw(SK_COLORS.unres, t('skUnres'), ';border:1px dashed #334155') +
+        sw(SK_COLORS.victim, t('roleVictim')) + sw(SK_COLORS.mule, t('roleMule')) + sw(SK_COLORS.onTrail, t('roleOnTrail')) + '</div>';
+  }
+
   function render() {
     stopTimer();
     const main = document.getElementById('main');
@@ -277,11 +360,12 @@
       '<div class="trail">' + leftPanel() +
         '<section class="card trail-center" aria-label="Graph">' +
           '<div class="card-h"><div><div class="breadcrumb">' + t('caseLabel') + ' ' + esc(A.data.case.id) + ' › ' + t('navTrail').replace(/^3 /, '') + (state.selected ? ' › ' + esc(state.selected.replace(/^A/, '****')) : '') + '</div>' +
-          '<h2>' + (state.view === 'relationship' ? t('viewRelationship') : state.view === 'timeline' ? t('viewTimeline') : t('trailTitle')) + '</h2></div><a class="card-link" href="index.html">' + t('back') + '</a></div>' +
+          '<h2>' + (state.view === 'relationship' ? t('viewRelationship') : state.view === 'timeline' ? t('viewTimeline') : state.view === 'sankey' ? t('skTitle') : t('trailTitle')) + '</h2></div><a class="card-link" href="index.html">' + t('back') + '</a></div>' +
           '<div class="caption">' + esc(caption()) + '</div>' +
           (state.view === 'timeline' ? '<div id="replay">' + replayBar() + '</div>' : '') +
+          (state.view === 'sankey' ? sankeyFrame() :
           '<div class="graph-box"><div class="cy" id="cy"></div><div class="zoom"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">−</button><button class="btn" id="zfit" type="button" aria-label="Fit">⤢</button></div></div>' +
-          '<div class="legend">' + root.JMGraph.legendHtml(state.view === 'relationship') + '</div>' +
+          '<div class="legend">' + root.JMGraph.legendHtml(state.view === 'relationship') + '</div>') +
         '</section>' +
         '<section class="card panel details" id="details" aria-live="polite"></section>' +
       '</div>';
@@ -301,6 +385,7 @@
     document.getElementById('reset').onclick = () => {
       state.levels = new Set(levelsPresent); state.classes = new Set(['confirmed', 'probable', 'unresolved']); state.search = ''; state.selected = null; render();
     };
+    if (state.view === 'sankey') return;
     document.getElementById('zin').onclick = () => cy.zoom({ level: cy.zoom() * 1.2, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
     document.getElementById('zout').onclick = () => cy.zoom({ level: cy.zoom() / 1.2, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
     document.getElementById('zfit').onclick = () => cy.fit(undefined, 40);

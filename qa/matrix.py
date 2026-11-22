@@ -4,7 +4,7 @@ no clipped text inside cards, and (touch devices) tap targets >= 32px."""
 import asyncio, sys, json
 from playwright.async_api import async_playwright
 BASE = __import__('pathlib').Path(__file__).resolve().parents[1].joinpath('prototype').as_uri() + '/'
-PAGES = ['index.html', 'complaint.html', 'complaint.html?mode=new', 'complaint.html?mode=import', 'statements.html', 'money-trail.html', 'money-trail.html?view=timeline',
+PAGES = ['index.html', 'complaint.html', 'complaint.html?mode=new', 'complaint.html?mode=import', 'statements.html', 'money-trail.html', 'money-trail.html?view=timeline', 'money-trail.html?view=sankey',
          'website.html', 'requests.html', 'report.html']
 VIEWS = {  # name: (w, h, touch, fit_required)
   'phone-360': (360, 740, True, False), 'phone-390': (390, 844, True, False), 'phone-land': (844, 390, True, False),

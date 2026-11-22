@@ -144,5 +144,48 @@
         : '<a class="btn hl-web" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(t('hlOpenAria', { site: a.label })) + '">' + esc(a.label) + ' <span aria-hidden="true">↗</span></a>').join('') + '</div></li>').join('') + '</ul>' +
       '<div class="small muted">' + esc(t('hlChecked', { d })) + '</div>';
   }
-  root.JMShell = { analyse, renderShell, accountRole, roleLabel, masked, esc, linkLabel, ruleWhy, eventText, helplinesHtml, revealOnSmall };
+
+  // Sankey drawing shared by the money-trail page and the case report (model from JM.buildSankey + JM.layoutSankey).
+  const SK_COLORS = { victim: '#1d4ed8', mule: '#b91c1c', onTrail: '#b45309', cashout: '#334155', unresolved: '#94a3b8', cash: '#334155', held: '#0f766e', unres: '#94a3b8' };
+  const ROLE_SHORT = { victim: 'rsVictim', mule: 'rsMule', onTrail: 'rsOnTrail', cashout: 'rsCashout', unresolved: 'rsUnresolved' };
+  function sankeySvg(A, model, W, H, label, withTable) {
+    const F = root.JM;
+    const sinkLabel = id => t({ cash: 'skCash', held: 'skHeld', unres: 'skUnres' }[id]);
+    const nodeName = n => n.kind === 'sink' ? sinkLabel(n.id) : masked(A, n.id);
+    const linkTitle = l => {
+      const from = masked(A, l.source), amt = F.formatINR(l.value);
+      if (l.kind === 'transfer') return l.id + ' · ' + from + ' → ' + masked(A, l.target) + ' · ' + amt + ' · ' + linkLabel(l.cls);
+      return from + ' → ' + sinkLabel(l.target) + ' · ' + amt + (l.txnIds.length ? ' · ' + l.txnIds.join(', ') : '');
+    };
+    const byId = {}; model.nodes.forEach(n => { byId[n.id] = n; });
+    const bandFill = l => l.kind === 'transfer' ? (l.cls === 'unresolved' ? SK_COLORS.unresolved : '#64748b') : SK_COLORS[l.kind];
+    const links = model.links.map(l => '<path class="sk-band k-' + l.kind + ' c-' + l.cls + '" data-id="' + esc(l.kind === 'transfer' ? l.id : l.target) + '" data-src="' + esc(l.source) + '" data-cls="' + esc(l.cls) + '" d="' + l.path + '" fill="' + bandFill(l) + '"' +
+      (l.cls === 'probable' ? ' style="fill:url(#sk-hatch)"' : '') + ' tabindex="0" role="button" aria-label="' + esc(linkTitle(l)) + '"><title>' + esc(linkTitle(l)) + '</title></path>').join('');
+    // Label positions: start at each box's centre, then push apart within a column so text never overlaps (boxes stay put).
+    const labelY = {};
+    const byLevel = {}; model.nodes.forEach(n => { (byLevel[n.level] = byLevel[n.level] || []).push(n); });
+    Object.keys(byLevel).forEach(lv => {
+      const col = byLevel[lv].slice().sort((a, b) => (a.y + a.h / 2) - (b.y + b.h / 2));
+      const half = n => (n.kind === 'sink' ? 2 : 3) * 7 + 2;
+      col.forEach((n, i) => { let c = n.y + n.h / 2; if (i) { const p = col[i - 1]; c = Math.max(c, labelY[p.id] + half(p) + half(n)); } labelY[n.id] = c; });
+      for (let i = col.length - 1; i >= 0; i--) { const n = col[i]; let c = Math.min(labelY[n.id], H - half(n));
+        if (i < col.length - 1) { const nx = col[i + 1]; c = Math.min(c, labelY[nx.id] - half(nx) - half(n)); } labelY[n.id] = Math.max(half(n), c); }
+    });
+    const nodes = model.nodes.map(n => {
+      const role = n.kind === 'sink' ? n.id : accountRole(A, n.id);
+      const lx = n.x + n.w + 6, cy0 = labelY[n.id];
+      const lines = [nodeName(n), F.formatINR(n.value)].concat(n.kind === 'sink' ? [] : [t(ROLE_SHORT[role] || 'rsOnTrail')]);
+      const top = cy0 - (lines.length - 1) * 7;
+      return '<g class="sk-node" data-id="' + esc(n.id) + '" data-level="' + n.level + '" tabindex="0" role="button" aria-label="' + esc(lines.join(', ')) + '">' +
+        '<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" rx="2" fill="' + (SK_COLORS[role] || '#475569') + '"' + (role === 'unresolved' || role === 'unres' ? ' stroke="#334155" stroke-dasharray="3 2"' : '') + '></rect>' +
+        lines.map((ln, i) => '<text x="' + lx + '" y="' + (top + i * 14) + '" class="' + (i === 0 ? 'sk-l1' : i === 1 ? 'sk-l2' : 'sk-l3') + '" dominant-baseline="middle">' + esc(ln) + '</text>').join('') +
+        '<title>' + esc(lines.join(' · ')) + '</title></g>';
+    }).join('');
+    const table = '<table class="sr"><caption>' + esc(t('skTableCap')) + '</caption><tr><th>' + esc(t('skFrom')) + '</th><th>' + esc(t('skTo')) + '</th><th>' + esc(t('amount')) + '</th></tr>' +
+      model.links.map(l => '<tr><td>' + esc(nodeName(byId[l.source])) + '</td><td>' + esc(nodeName(byId[l.target])) + '</td><td>' + F.formatINR(l.value) + '</td></tr>').join('') + '</table>';
+    return '<svg class="sk-svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(label) + '">' +
+      '<defs><pattern id="sk-hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><rect width="7" height="7" fill="#94a3b8"/><line x1="0" y1="0" x2="0" y2="7" stroke="#475569" stroke-width="3"/></pattern></defs>' +
+      '<g class="sk-links">' + links + '</g><g class="sk-nodes">' + nodes + '</g></svg>' + (withTable ? table : '');
+  }
+  root.JMShell = { analyse, renderShell, accountRole, roleLabel, masked, esc, linkLabel, ruleWhy, eventText, helplinesHtml, revealOnSmall, sankeySvg, SK_COLORS };
 })(typeof self !== 'undefined' ? self : this);

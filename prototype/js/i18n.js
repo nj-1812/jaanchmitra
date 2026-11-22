@@ -580,6 +580,33 @@
   };
   Object.assign(STR, HL_STR);
 
+  // Sankey view (money-trail page). All three languages.
+  const SK_STR = {
+    skTitle: { en: 'Where the money went', hi: 'पैसा कहाँ गया', hl: 'Paisa kahan gaya' },
+    skCaption: { en: '{loss} left the victim: {cash} withdrawn as cash · {held} estimated still in accounts ({method}) · {unres} unresolved. Band width = amount.', hi: '{loss} पीड़ित से निकले: {cash} नकद निकाले गए · {held} अनुमानित अभी खातों में ({method}) · {unres} अनसुलझा। पट्टी की चौड़ाई = राशि।', hl: '{loss} victim se nikle: {cash} cash nikala gaya · {held} andaazan abhi accounts mein ({method}) · {unres} unresolved. Patti ki chaudai = rakam.' },
+    skAdds: { en: 'Adds up: {cash} + {held} + {unres} = {loss} ✓', hi: 'जोड़ सही: {cash} + {held} + {unres} = {loss} ✓', hl: 'Jod sahi: {cash} + {held} + {unres} = {loss} ✓' },
+    skNotAdds: { en: 'Does not add up: {diff} not explained — check the statements', hi: 'जोड़ मेल नहीं खाता: {diff} का हिसाब नहीं — स्टेटमेंट जाँचें', hl: 'Jod match nahi: {diff} ka hisaab nahi — statements check karein' },
+    skCash: { en: 'Withdrawn as cash', hi: 'नकद निकाला गया', hl: 'Cash nikala gaya' },
+    skHeld: { en: 'Est. still in account', hi: 'अनुमानित अभी खाते में', hl: 'Andaazan abhi account mein' },
+    skUnres: { en: 'Unresolved (statement missing)', hi: 'अनसुलझा (स्टेटमेंट नहीं)', hl: 'Unresolved (statement nahi)' },
+    skBandTransfer: { en: 'Transfer (victim share)', hi: 'ट्रांसफ़र (पीड़ित का हिस्सा)', hl: 'Transfer (victim ka hissa)' },
+    skBandProbable: { en: 'Probable transfer (hatched)', hi: 'संभावित ट्रांसफ़र (धारीदार)', hl: 'Probable transfer (dhaaridaar)' },
+    skHint: { en: 'Tap a band or an account for details.', hi: 'विवरण के लिए किसी पट्टी या खाते पर टैप करें।', hl: 'Details ke liye kisi patti ya account par tap karein.' },
+    skScroll: { en: 'Swipe sideways to see the whole flow →', hi: 'पूरा प्रवाह देखने के लिए बगल में स्वाइप करें →', hl: 'Poora flow dekhne ke liye side mein swipe karein →' },
+    skSinkCashText: { en: 'Cash withdrawals of victim money, from the bank statements:', hi: 'पीड़ित के पैसे की नकद निकासी, बैंक स्टेटमेंट से:', hl: 'Victim ke paise ki cash nikasi, bank statements se:' },
+    skSinkHeldText: { en: 'Victim money estimated to be still in these accounts ({method}). An estimate, not a recovery guarantee:', hi: 'इन खातों में अनुमानित रूप से बचा पीड़ित का पैसा ({method})। यह अनुमान है, वसूली की गारंटी नहीं:', hl: 'In accounts mein andaazan bacha victim ka paisa ({method}). Ye andaaza hai, recovery ki guarantee nahi:' },
+    skSinkUnresText: { en: 'Money that reached accounts whose statements are not available yet:', hi: 'वह पैसा जो उन खातों में गया जिनके स्टेटमेंट अभी उपलब्ध नहीं:', hl: 'Wo paisa jo un accounts mein gaya jinke statements abhi available nahi:' },
+    skTableCap: { en: 'Money flows shown in the diagram', hi: 'आरेख में दिखाए गए पैसे के प्रवाह', hl: 'Diagram mein dikhaye gaye paise ke flow' },
+    skFrom: { en: 'From', hi: 'से', hl: 'Se' },
+    skTo: { en: 'To', hi: 'को', hl: 'Ko' },
+    rsVictim: { en: 'victim', hi: 'पीड़ित', hl: 'victim' },
+    rsMule: { en: 'suspected mule', hi: 'संदिग्ध म्यूल', hl: 'sandigdh mule' },
+    rsOnTrail: { en: 'on trail', hi: 'ट्रेल पर', hl: 'trail par' },
+    rsCashout: { en: 'cash-out', hi: 'नकद निकासी', hl: 'cash-out' },
+    rsUnresolved: { en: 'no statement', hi: 'स्टेटमेंट नहीं', hl: 'statement nahi' }
+  };
+  Object.assign(STR, SK_STR);
+
   const LANGS = ['en', 'hi', 'hl'];
   let lang = 'hi';
   try { const saved = localStorage.getItem('jm-lang'); if (LANGS.indexOf(saved) !== -1) lang = saved; } catch (e) { /* storage unavailable */ }
