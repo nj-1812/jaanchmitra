@@ -109,7 +109,7 @@
   function wireList() {
     document.querySelectorAll('.req-item').forEach(a => a.onclick = e => {
       e.preventDefault(); state.selected = a.getAttribute('data-id');
-      history.replaceState(null, '', '?id=' + state.selected); render();
+      try { history.replaceState(null, '', '?id=' + state.selected); } catch (err) { /* file:// in some browsers */ } render(); S.revealOnSmall(document.getElementById('letter-box').parentElement);
     });
   }
 

@@ -139,6 +139,32 @@
     if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => { if (!cy.destroyed()) cy.style().update(); });
     }
+    container.__cy = cy; // lets automated checks inspect the drawn graph
+    // Tall, narrow boxes (phones held upright): draw the trail top-to-bottom instead of left-to-right so labels stay readable.
+    function orient() {
+      const portrait = container.clientHeight > container.clientWidth * 1.15;
+      if (portrait === cy.scratch('_portrait')) return false;
+      cy.scratch('_portrait', portrait);
+      cy.batch(() => cy.nodes().forEach(n => {
+        let p0 = n.scratch('_orig'); if (!p0) { p0 = { x: n.position('x'), y: n.position('y') }; n.scratch('_orig', p0); }
+        n.position(portrait ? { x: p0.y, y: p0.x } : { x: p0.x, y: p0.y });
+      }));
+      return true;
+    }
+    if (orient()) cy.fit(undefined, o.compact ? 42 : 46);
+    // Touch screens: the small dashboard preview must not trap page scrolling (tap still opens the trail).
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    if (o.compact && coarse) { cy.userPanningEnabled(false); cy.userZoomingEnabled(false); }
+    // Re-fit when the box changes size (rotation, window resize, layout switching between laptop and tablet).
+    if (typeof ResizeObserver === 'function') {
+      let last = container.clientWidth + 'x' + container.clientHeight, tmr = null;
+      const ro = new ResizeObserver(() => {
+        if (cy.destroyed()) { ro.disconnect(); return; }
+        const now = container.clientWidth + 'x' + container.clientHeight; if (now === last) return; last = now;
+        clearTimeout(tmr); tmr = setTimeout(() => { if (!cy.destroyed()) { cy.resize(); orient(); cy.fit(undefined, o.compact ? 42 : 46); } }, 120);
+      });
+      ro.observe(container);
+    }
     if (o.onSelect) {
       cy.on('tap', 'node, edge', evt => o.onSelect(evt.target));
       cy.on('tap', evt => { if (evt.target === cy) o.onSelect(null); });

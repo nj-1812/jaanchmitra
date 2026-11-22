@@ -260,7 +260,8 @@
   function drawGraph() {
     if (cy) cy.destroy();
     cy = root.JMGraph.render(document.getElementById('cy'), A, { mode: state.view === 'relationship' ? 'relationship' : 'layered', method: state.method,
-      onSelect: el => { state.selected = el ? el.id() : null; applyFilters(); renderDetails(); } });
+      onSelect: el => { state.selected = el ? el.id() : null; applyFilters(); renderDetails();
+        if (el && typeof matchMedia === 'function' && matchMedia('(max-width: 699px)').matches) S.revealOnSmall(document.getElementById('details')); } });
     cy.style().selector('.hidden').style('display', 'none')
       .selector('.future').style({ 'opacity': 0.1 })
       .selector('.current').style({ 'line-color': '#0d9488', 'target-arrow-color': '#0d9488', 'border-color': '#0d9488', 'border-width': 5, 'width': 7 }).update();

@@ -221,7 +221,9 @@
       (src.records > 1 ? '<div class="small warn-t">' + esc(t('imMany', { n: src.records })) + '</div>' : '');
   }
   function checksHtml(val) {
-    const items = val.errors.map(e => ({ cls: 'bad', ic: '✗', s: msg(e) })).concat(val.warnings.map(w => ({ cls: 'warn', ic: '!', s: msg(w) })));
+    // Real mistakes in what was typed come first; empty required fields after them.
+    const errs = val.errors.filter(e => e.code !== 'required').concat(val.errors.filter(e => e.code === 'required'));
+    const items = errs.map(e => ({ cls: 'bad', ic: '✗', s: msg(e) })).concat(val.warnings.map(w => ({ cls: 'warn', ic: '!', s: msg(w) })));
     const shown = items.slice(0, 5);
     const list = items.length
       ? '<ul class="checks">' + shown.map(i => '<li class="' + i.cls + '"><span aria-hidden="true">' + i.ic + '</span><span>' + esc(i.s) + '</span></li>').join('') +
@@ -370,7 +372,7 @@
   }
   function bindSaved() {
     document.querySelectorAll('.req-item[data-id]').forEach(a => a.addEventListener('click', e => {
-      e.preventDefault(); state.delArmed = null; go('saved', { sel: a.getAttribute('data-id'), flash: null });
+      e.preventDefault(); state.delArmed = null; go('saved', { sel: a.getAttribute('data-id'), flash: null }); S.revealOnSmall(document.querySelector('.sv-detail'));
     }));
     const prev = document.getElementById('pg-prev'), next = document.getElementById('pg-next');
     if (prev) prev.addEventListener('click', () => { state.page--; state.sel = null; render(); });

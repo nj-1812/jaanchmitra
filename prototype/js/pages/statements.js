@@ -55,7 +55,7 @@
     const pager = '<div class="pager"><button class="btn" id="pg-prev" type="button"' + (state.page <= 1 ? ' disabled' : '') + '>' + t('prev') + '</button>' +
       '<span>' + t('stPageOf', { p: state.page, n: pages }) + '</span>' +
       '<button class="btn" id="pg-next" type="button"' + (state.page >= pages ? ' disabled' : '') + '>' + t('next') + '</button></div>';
-    return head + '<div class="st-body">' + summary + table + pager + '<div class="ev">' + esc(t('stDemoNote')) + '</div></div>';
+    return head + '<div class="st-body">' + summary + '<div class="st-scroll" tabindex="0">' + table + '</div>' + pager + '<div class="ev">' + esc(t('stDemoNote')) + '</div></div>';
   }
 
   function render() {
@@ -67,7 +67,7 @@
     I.applyStatic(main);
     document.querySelectorAll('.req-item').forEach(el => el.onclick = e => {
       e.preventDefault(); state.account = el.getAttribute('data-id'); state.page = 1;
-      history.replaceState(null, '', '?account=' + state.account); render();
+      try { history.replaceState(null, '', '?account=' + state.account); } catch (err) { /* file:// in some browsers */ } render(); S.revealOnSmall(document.getElementById('st-detail'));
     });
     const p = document.getElementById('pg-prev'), n = document.getElementById('pg-next');
     if (p) p.onclick = () => { state.page--; render(); };

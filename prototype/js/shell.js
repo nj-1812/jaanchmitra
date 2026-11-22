@@ -25,7 +25,7 @@
   function masked(A, id) { return A.trail.accountsById[id].masked; }
 
   // Three interface languages; each button is labelled in its own language.
-  const LANG_OPTS = [{ code: 'en', label: 'English', htmlLang: 'en' }, { code: 'hi', label: 'हिंदी', htmlLang: 'hi' }, { code: 'hl', label: 'Hinglish', htmlLang: 'hi-Latn' }];
+  const LANG_OPTS = [{ code: 'en', label: 'English', short: 'EN', htmlLang: 'en' }, { code: 'hi', label: 'हिंदी', short: 'हिं', htmlLang: 'hi' }, { code: 'hl', label: 'Hinglish', short: 'HL', htmlLang: 'hi-Latn' }];
 
   const NAV = [
     { key: 'navDashboard', href: 'index.html', page: 'dashboard' },
@@ -49,13 +49,17 @@
         t('hlEmergency') + ' <a href="tel:112" aria-label="' + esc(t('hlCallAria', { n: '112' })) + '">112</a></span>' +
       '<div class="lang-seg" role="group" aria-label="' + t('langLabel') + ' / Language">' +
         LANG_OPTS.map(o => '<button type="button" data-lang="' + o.code + '" lang="' + o.htmlLang + '" aria-pressed="' + (root.JMI18N.getLang() === o.code) + '"' +
-          (root.JMI18N.getLang() === o.code ? ' class="on"' : '') + '>' + o.label + '</button>').join('') + '</div></div>';
+          (root.JMI18N.getLang() === o.code ? ' class="on"' : '') + ' aria-label="' + o.label + '"><span class="l-full">' + o.label + '</span><span class="l-short" aria-hidden="true">' + o.short + '</span></button>').join('') + '</div></div>';
 
     const nav = document.getElementById('app-nav');
     nav.innerHTML = NAV.map(n => {
       if (!n.href) return '<span class="nav-item disabled" aria-disabled="true" title="' + t('nextBuild') + '">' + t(n.key) + ' <small>' + t('nextBuild') + '</small></span>';
       return '<a class="nav-item' + (n.page === activePage ? ' active' : '') + '" href="' + n.href + '"' + (n.page === activePage ? ' aria-current="page"' : '') + '>' + t(n.key) + '</a>';
     }).join('');
+
+    // On narrow screens the steps scroll sideways: keep the current step in view.
+    const act = nav.querySelector('.active');
+    if (act && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, act.offsetLeft - (nav.clientWidth - act.offsetWidth) / 2);
 
     header.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
       if (b.getAttribute('data-lang') === root.JMI18N.getLang()) return;
@@ -65,6 +69,44 @@
       onLangChange();
     });
     document.documentElement.lang = root.JMI18N.htmlLang();
+  }
+
+  // Opened from local files (file://), some browsers keep storage per file, so the chosen language is carried in the link.
+  if (typeof document !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'file:') {
+    document.addEventListener('click', e => {
+      const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+      const href = a.getAttribute('href');
+      if (!/^[\w-]+\.html(\?|#|$)|^\?/.test(href) || a.target === '_blank') return;
+      const u = new URL(href, location.href); u.searchParams.set('lang', root.JMI18N.getLang()); a.setAttribute('href', u.href);
+    }, true);
+  }
+
+  // Jargon explanations: hover shows the title on desktop; tap / Enter shows the same text as a small popover (touch screens have no hover).
+  let jPop = null;
+  function closeJargon() { if (jPop) { jPop.remove(); jPop = null; } }
+  function openJargon(el) {
+    closeJargon(); const text = el.getAttribute('title') || el.getAttribute('data-tip'); if (!text) return;
+    jPop = document.createElement('div'); jPop.className = 'jargon-pop'; jPop.setAttribute('role', 'tooltip'); jPop.textContent = text;
+    document.body.appendChild(jPop);
+    const r = el.getBoundingClientRect(), w = Math.min(300, document.documentElement.clientWidth - 16);
+    jPop.style.width = w + 'px';
+    jPop.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8)) + 'px';
+    const below = r.bottom + 6, h = jPop.offsetHeight;
+    jPop.style.top = (below + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 6) : below) + 'px';
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', e => { const j = e.target.closest && e.target.closest('.jargon'); if (j) { e.preventDefault(); if (jPop && jPop.dataset.for === j.textContent) closeJargon(); else { openJargon(j); if (jPop) jPop.dataset.for = j.textContent; } } else closeJargon(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeJargon(); if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('jargon')) { e.preventDefault(); openJargon(e.target); } });
+    window.addEventListener('scroll', closeJargon, true); window.addEventListener('resize', closeJargon);
+  }
+
+  // When columns are stacked (tablet / phone), bring the opened details into view after a tap in a list.
+  function revealOnSmall(el) {
+    if (!el || typeof matchMedia !== 'function' || !matchMedia('(max-width: 1199px), (max-height: 619px)').matches) return;
+    const r = el.getBoundingClientRect();
+    if (r.top >= 0 && r.top < window.innerHeight * 0.6) return; // already in view
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
   }
 
   function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -102,5 +144,5 @@
         : '<a class="btn hl-web" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(t('hlOpenAria', { site: a.label })) + '">' + esc(a.label) + ' <span aria-hidden="true">↗</span></a>').join('') + '</div></li>').join('') + '</ul>' +
       '<div class="small muted">' + esc(t('hlChecked', { d })) + '</div>';
   }
-  root.JMShell = { analyse, renderShell, accountRole, roleLabel, masked, esc, linkLabel, ruleWhy, eventText, helplinesHtml };
+  root.JMShell = { analyse, renderShell, accountRole, roleLabel, masked, esc, linkLabel, ruleWhy, eventText, helplinesHtml, revealOnSmall };
 })(typeof self !== 'undefined' ? self : this);

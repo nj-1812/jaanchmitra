@@ -235,7 +235,7 @@
         '<div class="note">' + esc(t('officerDecides')) + '</div></section></div>';
     I.applyStatic(main);
     const go = p => { state.page = p; try { history.replaceState(null, '', '?p=' + p); } catch (e) { /* file:// */ } render(); };
-    main.querySelectorAll('.rp-toc').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(+a.getAttribute('data-p')); }));
+    main.querySelectorAll('.rp-toc').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(+a.getAttribute('data-p')); S.revealOnSmall(document.querySelector('.rp-center')); }));
     document.getElementById('pg-prev').onclick = () => go(state.page - 1);
     document.getElementById('pg-next').onclick = () => go(state.page + 1);
     document.getElementById('print').onclick = () => root.print();

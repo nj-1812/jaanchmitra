@@ -62,3 +62,12 @@ Earlier held-out runs exposed one test-data bug and two engine gaps (minute-prec
 4. An IP, domain or location is never treated as a person. Location is "indicative network location" with its source.
 5. Money figures are analytical estimates, never recovery guarantees.
 6. Synthetic data only: documentation IP ranges, `.example` domains, fake phone numbers, generic bank names. No official logos or emblems.
+
+## Browsers and devices
+
+The prototype adapts to the screen:
+- **Laptop / desktop (1200 px wide and up):** no page scrolling; a compact density is used on real laptop browser heights (a 1366×768 screen leaves about 640–660 px for the page).
+- **Tablet:** two columns, the page scrolls; the money trail graph comes first.
+- **Phone:** one column, steps scroll sideways, short language labels, graphs drawn top-to-bottom when the phone is upright, details scroll into view after a tap, tap-to-read jargon, tap-to-call helplines.
+
+Checked in Chromium (Chrome / Edge / Android) and WebKit (Safari's engine) — see `qa/`. Firefox was not available in the build environment; check it by hand before submission. When opening the files directly from disk, the chosen language is carried in links because some browsers keep storage separately for each local file.

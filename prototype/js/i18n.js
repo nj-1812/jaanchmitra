@@ -583,6 +583,10 @@
   const LANGS = ['en', 'hi', 'hl'];
   let lang = 'hi';
   try { const saved = localStorage.getItem('jm-lang'); if (LANGS.indexOf(saved) !== -1) lang = saved; } catch (e) { /* storage unavailable */ }
+  try {
+    const fromUrl = new URLSearchParams(location.search).get('lang');
+    if (LANGS.indexOf(fromUrl) !== -1) { lang = fromUrl; try { localStorage.setItem('jm-lang', fromUrl); } catch (e) { /* ignore */ } }
+  } catch (e) { /* not in a browser */ }
 
   function t(key, params) {
     const entry = STR[key];
@@ -603,7 +607,7 @@
   function applyStatic(rootEl) {
     (rootEl || document).querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
     (rootEl || document).querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
-    (rootEl || document).querySelectorAll('[data-jargon]').forEach(el => { el.title = jargon(el.getAttribute('data-jargon')); });
+    (rootEl || document).querySelectorAll('[data-jargon]').forEach(el => { el.title = jargon(el.getAttribute('data-jargon')); el.tabIndex = 0; el.setAttribute('role', 'button'); });
   }
 
   root.JMI18N = { t, pick, jargon, getLang, setLang, applyStatic, htmlLang, LANGS, _STR: STR, _JARGON: JARGON };
