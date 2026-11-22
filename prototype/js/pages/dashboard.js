@@ -17,43 +17,34 @@
       est: F.formatINR(alloc.estTraceable), method: METHOD, unres: F.formatINR(alloc.unresolved) });
   }
 
+  // Key findings as a table: what was found · the figure · what it rests on. Each row opens its detail page.
   function findingsHtml() {
     const sus = A.rulesList.filter(r => r.suspected);
     const m = A.match.matches[0];
     const un = A.trail.unresolved[0];
-    const items = [];
-    items.push('<li><span class="ico red" aria-hidden="true">!</span><div><div class="li-main">' + esc(t('findSuspected', { n: sus.length })) + '</div>' +
-      '<div class="li-sub">' + sus.slice(0, 4).map(r => esc(S.masked(A, r.account))).join(', ') + (sus.length > 4 ? ' …' : '') + '</div></div>' +
-      '<a class="li-go" href="money-trail.html" aria-label="' + esc(t('viewAll')) + '">›</a></li>');
-    if (m) items.push('<li><span class="ico teal" aria-hidden="true">@</span><div><div class="li-main">' + esc(t('findMatch', { acct: S.masked(A, m.account) })) + '</div>' +
-      '<div class="li-sub">' + esc(t('findMatchSub', { vpa: m.accountValue })) + '</div></div>' +
-      '<a class="li-go" href="money-trail.html?view=relationship&focus=' + m.account + '" aria-label="' + esc(t('viewAll')) + '">›</a></li>');
-    if (un) items.push('<li><span class="ico grey" aria-hidden="true">?</span><div><div class="li-main">' + esc(t('findUnresolved', { amt: F.formatINR(un.txn.amount), acct: S.masked(A, un.account) })) + '</div>' +
-      '<div class="li-sub">' + esc(A.trail.accountsById[un.account].bank) + ' · RRN ' + esc(un.txn.senderRow.rrn) + '</div></div>' +
-      '<a class="li-go" href="money-trail.html?focus=' + un.account + '" aria-label="' + esc(t('viewAll')) + '">›</a></li>');
-    return items.join('');
+    const cashPlaces = A.places.filter(p => p.cashTotal > 0);
+    const go = (href, text) => '<a href="' + href + '">' + text + '</a>';
+    const rows = [
+      { href: 'money-trail.html', cells: [go('money-trail.html', '<span class="ico red" aria-hidden="true">!</span><span title="' + esc(t('fdMules')) + '">' + esc(t('fdMules')) + '</span>'), '<b>' + sus.length + '</b>', esc(t('fdMulesBasis'))] }
+    ];
+    if (m) rows.push({ href: 'money-trail.html?view=relationship&focus=' + m.account, cells: [go('money-trail.html?view=relationship&focus=' + m.account, '<span class="ico teal" aria-hidden="true">@</span><span title="' + esc(t('fdLink')) + '">' + esc(t('fdLink')) + '</span>'), esc(S.masked(A, m.account)), esc(t('fdLinkBasis'))] });
+    if (cashPlaces.length) rows.push({ href: 'money-trail.html?view=places', cells: [go('money-trail.html?view=places', '<span class="ico grey" aria-hidden="true">₹</span><span title="' + esc(t('fdCash')) + '">' + esc(t('fdCash')) + '</span>'), '<b>' + F.formatINR(cashPlaces.reduce((s, p) => s + p.cashTotal, 0)) + '</b>', esc(cashPlaces.map(p => I.pick(p.city)).join(', '))] });
+    if (un) rows.push({ href: 'money-trail.html?focus=' + un.account, cells: [go('money-trail.html?focus=' + un.account, '<span class="ico grey" aria-hidden="true">?</span><span title="' + esc(t('fdMissing')) + '">' + esc(t('fdMissing')) + '</span>'), F.formatINR(un.txn.amount), esc(S.masked(A, un.account) + ' · ' + A.trail.accountsById[un.account].bank)] });
+    return S.table([t('fdColFinding'), { label: t('fdColFigure'), num: true }, t('fdColBasis')], rows, { cls: 'compact', caption: t('keyFindings') });
   }
 
+
+  // Next steps as a table: step · estimate · bank. The top one shows here; the rest are on the Requests page.
   function actionsHtml() {
-    const items = [];
-    root.JM.priorityList(A.alloc[METHOD], A.trail).forEach(p => {
-      items.push('<li><span class="ico red" aria-hidden="true">₹</span><div><div class="li-main">' +
-        esc(t('actHold', { acct: S.masked(A, p.account), amt: F.formatINR(p.estTraceable), method: METHOD })) + '</div>' +
-        '<div class="li-sub">' + esc(A.trail.accountsById[p.account].bank) + ' · IFSC ' + esc(A.trail.accountsById[p.account].ifsc) + '</div></div>' +
-        '<a class="li-go" href="requests.html?id=REQ-HOLD-' + A.trail.accountsById[p.account].masked.slice(-4) + '" aria-label="' + esc(t('reqTitle')) + '">›</a></li>');
-    });
-    A.trail.unresolved.forEach(u => {
-      const acct = A.trail.accountsById[u.account];
-      items.push('<li><span class="ico grey" aria-hidden="true">?</span><div><div class="li-main">' + esc(t('actStatement', { bank: acct.bank, acct: acct.masked })) + '</div>' +
-        '<div class="li-sub">RRN ' + esc(u.txn.senderRow.rrn) + '</div></div>' +
-        '<a class="li-go" href="requests.html?id=REQ-STMT-' + acct.masked.slice(-4) + '" aria-label="' + esc(t('reqTitle')) + '">›</a></li>');
-    });
-    items.push('<li><span class="ico teal" aria-hidden="true">!</span><div><div class="li-main">' + esc(t('actCertIn', { domain: A.data.digital.domain.name })) + '</div>' +
-      '<div class="li-sub">' + esc(t('reqTypeCertIn')) + ' · ' + esc(t('rpNotSent')) + '</div></div>' +
-      '<a class="li-go" href="requests.html?id=REQ-CERTIN-1" aria-label="' + esc(t('reqTitle')) + '">›</a></li>');
-    // No-scroll rule: show the top step here; the rest live on the Requests page (linked in the card header).
-    return items.slice(0, 1).join('');
+    const p = root.JM.priorityList(A.alloc[METHOD], A.trail)[0];
+    if (!p) return '';
+    const acct = A.trail.accountsById[p.account];
+    const href = 'requests.html?id=REQ-HOLD-' + acct.masked.slice(-4);
+    return S.table([t('fdColStep'), { label: t('fdColEst'), num: true }, t('fdColWhere')], [{ href, cells: [
+      '<a href="' + href + '">' + esc(t('actHoldShort', { acct: acct.masked })) + '</a>', '<b>' + F.formatINR(p.estTraceable) + '</b>',
+      esc(acct.bank) + '<div class="sub">' + esc(S.branchText(root.JM.branchOf(root.JM_DIRECTORY, acct.ifsc))) + '</div>'] }], { cls: 'compact', caption: t('actions') });
   }
+
 
   function timelineHtml() {
     const tl = A.timeline;
@@ -99,8 +90,8 @@
             '<div class="legend">' + root.JMGraph.legendHtml(false) + '</div>' +
           '</section>' +
           '<div class="side-col">' +
-            '<section class="card"><div class="card-h"><h2>' + t('keyFindings') + '</h2><a class="card-link" href="money-trail.html">' + t('viewAll') + '</a></div><ul class="list">' + findingsHtml() + '</ul></section>' +
-            '<section class="card actions-card"><div class="card-h"><h2>' + t('actions') + '</h2><a class="card-link" href="requests.html">' + t('viewAll') + '</a></div><div class="actions-note">' + t('actionsNote') + '</div><ul class="list">' + actionsHtml() + '</ul></section>' +
+            '<section class="card"><div class="card-h"><h2>' + t('keyFindings') + '</h2><a class="card-link" href="money-trail.html">' + t('viewAll') + '</a></div><div class="tbl-wrap">' + findingsHtml() + '</div></section>' +
+            '<section class="card actions-card"><div class="card-h"><h2>' + t('actions') + '</h2><a class="card-link" href="requests.html">' + t('viewAll') + '</a></div><div class="actions-note">' + t('actionsNote') + '</div><div class="tbl-wrap">' + actionsHtml() + '</div></section>' +
           '</div>' +
         '</div>' +
         '<section class="card timeline-card"><div class="card-h"><h2>' + t('timelineTitle') + '</h2><span class="small muted">' + t('evDnsObserved') + ' ≠ ' + t('evDomainCreated') + '</span></div>' + timelineHtml() + '</section>' +

@@ -77,6 +77,27 @@
       });
     });
 
+    // 2b) CCTV + ATM journal requests for each account where cash was taken out: the place and time come from the statement narration.
+    A.trail.cashOutAccounts.forEach(id => {
+      const acct = A.trail.accountsById[id];
+      const cash = A.trail.cashOuts.filter(c => c.account === id && c.txn.place);
+      if (!cash.length) return;
+      const br = directory && directory.branches ? directory.branches[acct.ifsc] : null;
+      drafts.push({
+        id: 'REQ-CCTV-' + acct.masked.slice(-4), type: 'cctv', account: id,
+        recipient: bankRecipient(acct, directory), caseRefs,
+        identifiers: [
+          { label: 'Account', value: acct.masked + ' (full number in case file)' }, { label: 'IFSC', value: acct.ifsc },
+          { label: 'Home branch', value: br ? br.branch.en + ', ' + br.city.en + ' ' + br.pin : acct.ifsc }
+        ].concat(cash.map(c => ({
+          label: (c.txn.place.kind === 'atm' ? 'ATM ' : 'Branch ') + c.txn.place.code + ' — ' + c.txn.place.area.en + ', ' + c.txn.place.city.en,
+          value: c.txn.amount, money: true, time: c.txn.time }))),
+        places: cash.map(c => ({ txnId: c.txn.id, time: c.txn.time, amount: c.txn.amount, kind: c.txn.place.kind, code: c.txn.place.code })),
+        records: ['cctvWindow', 'atmJournal', 'branchSlip', 'preserve'],
+        estimate: null
+      });
+    });
+
     // 3) Registrar request for the suspected domain
     const d = A.data.digital;
     drafts.push({

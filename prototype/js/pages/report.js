@@ -113,9 +113,15 @@
   function transfers() {
     const rows = A.trail.edges.map(e => [esc(e.txn.id), m(e.txn.from) + ' → ' + m(e.txn.to), F.formatINR(e.txn.amount), F.istShortTime(e.txn.time),
       esc(e.txn.senderRow.rrn || '—'), '<span class="rp-lc ' + e.link.cls + '">' + esc(S.linkLabel(e.link.cls)) + '</span>', rowRef(e.txn.senderRow) + ' · ' + rowRef(e.txn.receiverRow)]);
-    const cash = A.trail.cashOuts.map(x => [esc(x.txn.id), m(x.account), F.formatINR(x.txn.amount), F.istDateTime(x.txn.time), esc(x.txn.narration || ''), rowRef(x.txn.senderRow)]);
+    const cash = A.trail.cashOuts.map(x => { const p = x.txn.place;
+      return [esc(x.txn.id), m(x.account), F.formatINR(x.txn.amount), F.istDateTime(x.txn.time),
+        p ? '<b>' + esc(I.pick(p.area)) + ', ' + esc(I.pick(p.city)) + '</b><br><span class="muted">' + (p.kind === 'atm' ? 'ATM ' : '') + esc(p.code) + '</span>' : '—', rowRef(x.txn.senderRow)]; });
+    const places = A.places.map(r => [esc(I.pick(r.city)) + '<br><span class="muted">' + esc(I.pick(r.state)) + '</span>',
+      r.accounts.map(a => m(a.id) + ' · ' + esc(I.pick(a.branch))).join('<br>') || '—',
+      r.cash.length ? F.formatINR(r.cashTotal) + '<br><span class="muted">' + r.cash.map(c => (c.kind === 'atm' ? 'ATM ' : '') + esc(c.code) + ' ' + F.istShortTime(c.time)).join(', ') + '</span>' : '—']);
     return chunk(rows, 8).map(part => table([t('rpColId'), t('rpColFromTo'), t('amount'), t('time'), 'UTR/RRN', t('linkClass'), t('rpColRows')], part, 'dense'))
-      .concat(chunk(cash, 8).map(part => '<h3>' + esc(t('rpCash')) + '</h3>' + table([t('rpColId'), t('rpColAcct'), t('amount'), t('time'), t('stNarration'), t('rpColRows')], part, 'dense')));
+      .concat(chunk(cash, 8).map(part => '<h3>' + esc(t('rpCash')) + '</h3>' + table([t('rpColId'), t('rpColAcct'), t('amount'), t('time'), t('stPlace'), t('rpColRows')], part, 'dense')))
+      .concat(['<h3>' + esc(t('viewPlaces')) + '</h3>' + table([t('plColCity'), t('plColAccts'), t('plColCash')], places, 'dense') + '<p class="small muted">' + esc(t('plNote')) + '</p>']);
   }
 
   function accounts() {
@@ -123,7 +129,8 @@
     const rows = ids.map(id => {
       const a = A.trail.accountsById[id], r = A.rules[id], role = S.accountRole(A, id);
       const f = A.alloc.FIFO.perAccount[id], l = A.alloc.LIFO.perAccount[id];
-      return [m(id) + ' <span class="muted">L' + A.trail.levels[id] + '</span>', esc(a.bank), esc(S.roleLabel(role)),
+      const br = F.branchOf(root.JM_DIRECTORY, a.ifsc);
+      return [m(id) + ' <span class="muted">L' + A.trail.levels[id] + '</span>', esc(a.bank) + (br ? '<br><span class="muted">' + esc(I.pick(br.city)) + '</span>' : ''), esc(S.roleLabel(role)),
         r ? r.score + ' · ' + esc(bandLabel(r.band)) : '—', r && r.hits.length ? r.hits.map(h => h.rule).join(' ') : '—',
         f ? F.formatINR(f.victimAttributed) : '—', role === 'victim' || !f ? '—' : F.formatINR(f.estTraceable) + ' / ' + F.formatINR(l.estTraceable)];
     });
@@ -165,7 +172,7 @@
   }
 
   function requests() {
-    const typeKey = { bankHold: 'reqTypeBankHold', bankStatement: 'reqTypeBankStatement', registrar: 'reqTypeRegistrar', host: 'reqTypeHost', certin: 'reqTypeCertIn' };
+    const typeKey = { bankHold: 'reqTypeBankHold', bankStatement: 'reqTypeBankStatement', registrar: 'reqTypeRegistrar', host: 'reqTypeHost', certin: 'reqTypeCertIn', cctv: 'reqTypeCctv' };
     const rows = drafts.map(d => [esc(d.id), esc(t(typeKey[d.type])), esc(d.recipient.name), esc(d.identifiers.slice(0, 1).map(i => i.label + ': ' + i.value).join('')) + (d.estimate ? ' · ' + F.formatINR(d.estimate) : ''), esc(t('rpNotSent'))]);
     const next = F.priorityList(A.alloc.FIFO, A.trail).map(p => t('actHold', { acct: S.masked(A, p.account), amt: F.formatINR(p.estTraceable), method: 'FIFO' }))
       .concat(A.trail.unresolved.map(u => t('actStatement', { bank: A.trail.accountsById[u.account].bank, acct: S.masked(A, u.account) })))

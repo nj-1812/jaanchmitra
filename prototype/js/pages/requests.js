@@ -12,14 +12,15 @@
     officer: { name: '', designation: '', deadline: '', provisionConfirmed: false, sourcePort: '' }
   };
 
-  const TYPE_KEY = { bankHold: 'reqTypeBankHold', bankStatement: 'reqTypeBankStatement', registrar: 'reqTypeRegistrar', host: 'reqTypeHost', certin: 'reqTypeCertIn' };
-  const TYPE_ICON = { bankHold: '₹', bankStatement: '?', registrar: '@', host: '▤', certin: '!' };
+  const TYPE_KEY = { bankHold: 'reqTypeBankHold', bankStatement: 'reqTypeBankStatement', registrar: 'reqTypeRegistrar', host: 'reqTypeHost', certin: 'reqTypeCertIn', cctv: 'reqTypeCctv' };
+  const TYPE_ICON = { bankHold: '₹', bankStatement: '?', registrar: '@', host: '▤', certin: '!', cctv: '◉' };
   const SUBJECT = {
     bankHold: 'Request to consider a hold on suspected proceeds of cyber fraud, and to provide account records',
     bankStatement: 'Request for account statement, KYC and beneficiary records',
     registrar: 'Request for registration and account records of a domain used in cyber fraud',
     host: 'Request for customer and access records of a server used in cyber fraud',
-    certin: 'Report of a phishing website used in cyber-enabled financial fraud'
+    certin: 'Report of a phishing website used in cyber-enabled financial fraud',
+    cctv: 'Request to preserve and provide CCTV footage and ATM / branch records of cash withdrawals'
   };
   const RECORDS = {
     holdConsider: 'Please consider placing a hold on the funds identified above, as per applicable procedure, and confirm the action taken. (The amount is an analytical estimate under the FIFO method, not a confirmed balance.)',
@@ -35,6 +36,9 @@
     serverCustomer: 'Customer account details for the server using the IP address below',
     billing: 'Billing and payment records for that customer account',
     preserve: 'Please preserve all of the above records pending further legal process',
+    cctvWindow: 'CCTV footage of the ATM / branch counter for 15 minutes before and after each withdrawal listed above',
+    atmJournal: 'ATM electronic journal and switch records for each withdrawal (card number used, terminal ID, response codes)',
+    branchSlip: 'Withdrawal slip or cheque, and counter-staff details, for any branch withdrawal listed above',
     certinExamine: 'Please examine the website above and take action as per CERT-In procedures.',
     certinCoordinate: 'Please coordinate with the domain registrar and the hosting provider as you consider appropriate.',
     certinShare: 'Please share any tracking number and related indicators with the undersigned for the case file.'
@@ -70,16 +74,18 @@
     '</div>';
   }
 
+  // Drafts as a table: what · to whom · estimate · completeness. Clicking a row opens that draft.
   function listHtml() {
-    return drafts.map(d => {
+    return S.table([t('rpColKind'), { label: t('fdColEst'), num: true }, t('rpStatus')], drafts.map(d => {
       const c = F.checkCompleteness(d, state.officer);
       const missing = c.checks.filter(x => !x.ok).length;
-      return '<a class="req-item' + (d.id === state.selected ? ' on' : '') + '" href="?id=' + d.id + '" data-id="' + d.id + '">' +
-        '<span class="ico ' + (d.type === 'bankHold' ? 'red' : d.type === 'bankStatement' ? 'grey' : 'teal') + '" aria-hidden="true">' + TYPE_ICON[d.type] + '</span>' +
-        '<span><span class="li-main">' + esc(t(TYPE_KEY[d.type])) + '</span><span class="li-sub">' + esc(d.recipient.name) + (d.estimate ? ' · ' + F.formatINR(d.estimate) : '') + '</span>' +
-        '<span class="pill ' + (c.complete ? 'ok' : 'medium') + '">' + (c.complete ? '✓ ' + t('complete') : '✗ ' + t('missingN', { n: missing })) + '</span></span></a>';
-    }).join('');
+      return { href: '?id=' + d.id, cls: d.id === state.selected ? 'on' : '', cells: [
+        '<a class="rq-go" href="?id=' + d.id + '" data-id="' + d.id + '"><span class="ico ' + (d.type === 'bankHold' ? 'red' : d.type === 'bankStatement' || d.type === 'cctv' ? 'grey' : 'teal') + '" aria-hidden="true">' + TYPE_ICON[d.type] + '</span><span class="rq-txt" title="' + esc(t(TYPE_KEY[d.type]) + ' — ' + d.recipient.name) + '"><span class="rq-l1">' + esc(t(TYPE_KEY[d.type])) + '</span><span class="sub rq-l2">' + esc(d.recipient.name) + '</span></span></a>',
+        d.estimate ? F.formatINR(d.estimate) : '—',
+        '<span class="pill ' + (c.complete ? 'ok' : 'medium') + '">' + (c.complete ? '✓' : '✗ ' + missing) + '<span class="sr"> ' + esc(c.complete ? t('complete') : t('missingN', { n: missing })) + '</span></span>'] };
+    }), { cls: 'compact rq-list', caption: t('reqTitle') });
   }
+
 
   function checkerHtml(d) {
     const c = F.checkCompleteness(d, state.officer);
@@ -113,7 +119,7 @@
   }
 
   function wireList() {
-    document.querySelectorAll('.req-item').forEach(a => a.onclick = e => {
+    document.querySelectorAll('.rq-go').forEach(a => a.onclick = e => {
       e.preventDefault(); state.selected = a.getAttribute('data-id');
       try { history.replaceState(null, '', '?id=' + state.selected); } catch (err) { /* file:// in some browsers */ } render(); S.revealOnSmall(document.getElementById('letter-box').parentElement);
     });
@@ -127,7 +133,7 @@
         '<section class="card panel" aria-label="' + esc(t('reqDraftsList')) + '">' +
           '<div class="breadcrumb">' + t('caseLabel') + ' ' + esc(A.data.case.id) + ' › ' + t('reqTitle') + '</div>' +
           '<div class="tabs"><span class="tab on">' + t('reqTitle') + '</span><a class="tab" href="report.html">' + t('reportTab') + '</a></div>' +
-          '<div id="req-list" class="req-list"></div>' +
+          '<div id="req-list" class="tbl-wrap flush"></div>' +
         '</section>' +
         '<section class="card trail-center" aria-label="Draft">' +
           '<div class="card-h"><h2>' + esc(t(TYPE_KEY[d.type])) + '</h2><span class="small muted">' + t('letterLangNote') + '</span>' +

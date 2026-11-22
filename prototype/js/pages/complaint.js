@@ -100,12 +100,15 @@
       '<div class="age">' + esc(t('cpDelay', { t: dur(st.delayMinutes) })) + '</div>' +
       '<div class="small muted">' + esc(t('cpGolden')) + '</div>' +
       '<a class="btn primary" href="money-trail.html">' + t('cpStart') + '</a></section>';
-    const inputs = '<section class="card panel"><h3>' + t('cpInputs') + '</h3><ul class="checks big">' +
-      check(st.missing.length === 0, esc(t('cpStmtCount', { r: st.received.length, n: st.trailAccounts })), ' <a href="statements.html">›</a>') +
-      st.missing.map(id => check(false, esc(t('cpStmtMissing', { acct: S.masked(A, id), bank: A.trail.accountsById[id].bank })),
-        ' <a href="requests.html?id=REQ-STMT-' + S.masked(A, id).slice(-4) + '">' + t('stRequest') + '</a>')).join('') +
-      check(st.hasWebsiteEvidence, esc(t('cpWebsite')) + ' · ' + esc(ev.file), ' <a href="website.html">›</a>') +
-      check(st.hasDomain, esc(t('cpDomain')), ' <a href="website.html">›</a>') + '</ul></section>';
+    // Evidence received, as a table: what · status · where to act.
+    const stat = ok => '<span class="pill ' + (ok ? 'ok' : 'unresolved') + '">' + (ok ? '✓ ' + esc(t('cpRecv')) : '✗ ' + esc(t('stMissingShort'))) + '</span>';
+    const evRows = [
+      { href: 'statements.html', cells: ['<a href="statements.html">' + esc(t('cpEvStatements')) + '</a>', esc(st.received.length + ' / ' + st.trailAccounts), stat(st.missing.length === 0)] }
+    ].concat(st.missing.map(id => ({ href: 'requests.html?id=REQ-STMT-' + S.masked(A, id).slice(-4), cells: [
+      '<a href="requests.html?id=REQ-STMT-' + S.masked(A, id).slice(-4) + '">' + esc(S.masked(A, id) + ' · ' + A.trail.accountsById[id].bank) + '</a><div class="sub">' + esc(t('stRequest')) + '</div>', '—', stat(false)] })))
+      .concat([{ href: 'website.html', cells: ['<a href="website.html">' + esc(t('cpWebsite')) + '</a><div class="sub">' + esc(ev.file) + '</div>', '1', stat(st.hasWebsiteEvidence)] },
+        { href: 'website.html', cells: ['<a href="website.html">' + esc(t('cpDomain')) + '</a><div class="sub">RDAP · CT · DNS</div>', '3', stat(st.hasDomain)] }]);
+    const inputs = '<section class="card panel"><h3>' + t('cpInputs') + '</h3>' + S.table([t('cpEvCol'), { label: t('cpEvCount'), num: true }, t('rpStatus')], evRows, { cls: 'compact stack', caption: t('cpInputs') }) + '</section>';
     const help = '<section class="card panel cp-help"><h3>' + t('cpHelp') + '</h3>' + S.helplinesHtml() +
       '<div class="note">' + esc(t('hNote2')) + '</div></section>';
     return '<div class="cp">' + details + '<div class="cp-right">' + inputs + help + '</div></div>';
@@ -290,18 +293,19 @@
     if (state.sel) { const i = list.findIndex(r => r.id === state.sel); if (i !== -1) state.page = Math.floor(i / PER_PAGE) + 1; }
     state.page = Math.min(Math.max(1, state.page), pages);
     const slice = list.slice((state.page - 1) * PER_PAGE, state.page * PER_PAGE);
-    const items = slice.map(r => {
-      const v = r.values;
-      return '<a class="req-item' + (r.id === state.sel ? ' on' : '') + '" href="complaint.html?mode=saved&id=' + encodeURIComponent(r.id) + '" data-id="' + esc(r.id) + '">' +
-        '<span class="li-ic" aria-hidden="true">' + (r.source && r.source.type === 'file' ? '📄' : '⌨') + '</span><span>' +
-        '<span class="li-main">' + esc(r.id) + ' · ' + esc(t('ft_' + v.fraudType)) + ' · ' + F.formatINR(+v.amount) + '</span>' +
-        '<span class="li-sub">' + esc(F.maskName(v.name)) + ' · ' + showTime(v.received) + '</span></span></a>';
-    }).join('');
+    // Saved complaints as a table: ID · type · amount · received · source.
+    const items = S.table(['ID', t('f_fraudType'), { label: t('amount'), num: true }, t('f_received'), t('srcTitle')], slice.map(r => {
+      const v = r.values; const href = 'complaint.html?mode=saved&id=' + encodeURIComponent(r.id);
+      return { href, cls: r.id === state.sel ? 'on' : '', cells: [
+        '<a class="sv-go" href="' + href + '" data-id="' + esc(r.id) + '">' + esc(r.id) + '</a><div class="sub">' + esc(F.maskName(v.name)) + '</div>',
+        esc(t('ft_' + v.fraudType)), F.formatINR(+v.amount), showTime(v.received),
+        '<span title="' + esc(r.source && r.source.type === 'file' ? r.source.name : t('srcTyped')) + '">' + (r.source && r.source.type === 'file' ? '📄 ' + esc(t('srcFileShort')) : '⌨ ' + esc(t('srcTypedShort'))) + '</span>'] };
+    }), { cls: 'compact stack', caption: t('svTitle') });
     const pager = list.length > PER_PAGE ? '<div class="pager"><button class="btn" id="pg-prev" type="button"' + (state.page <= 1 ? ' disabled' : '') + '>' + t('prev') + '</button>' +
       '<span>' + t('stPageOf', { p: state.page, n: pages }) + '</span><button class="btn" id="pg-next" type="button"' + (state.page >= pages ? ' disabled' : '') + '>' + t('next') + '</button></div>' : '';
     const left = '<section class="card panel"><div class="card-h"><h3>' + esc(t('svTitle')) + '</h3><a class="btn" href="complaint.html?mode=new" data-mode="new">' + esc(t('svNew')) + '</a></div>' +
       (state.flash ? '<div class="cp-banner ok" role="status">✓ ' + esc(state.flash) + '</div>' : '') +
-      (list.length ? '<div class="req-list">' + items + '</div>' + pager : '<div class="muted">' + esc(t('svEmpty')) + '</div>') + '</section>';
+      (list.length ? '<div class="tbl-wrap flush">' + items + '</div>' + pager : '<div class="muted">' + esc(t('svEmpty')) + '</div>') + '</section>';
     const rec = list.find(r => r.id === state.sel);
     const right = '<section class="card panel sv-detail">' + (rec ? detailHtml(rec) : '<div class="muted">' + esc(t(list.length ? 'svPick' : 'svEmpty')) + '</div>') + '</section>';
     return '<div class="cp cp-saved">' + left + '<div class="cp-right one">' + right + '</div></div>';
@@ -371,7 +375,7 @@
     bindChecks();
   }
   function bindSaved() {
-    document.querySelectorAll('.req-item[data-id]').forEach(a => a.addEventListener('click', e => {
+    document.querySelectorAll('.sv-go[data-id]').forEach(a => a.addEventListener('click', e => {
       e.preventDefault(); state.delArmed = null; go('saved', { sel: a.getAttribute('data-id'), flash: null }); S.revealOnSmall(document.querySelector('.sv-detail'));
     }));
     const prev = document.getElementById('pg-prev'), next = document.getElementById('pg-next');

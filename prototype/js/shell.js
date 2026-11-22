@@ -11,7 +11,9 @@
     const rules = {}; rulesList.forEach(r => { rules[r.account] = r; });
     const match = root.JM.crossTrailMatches(data);
     const timeline = root.JM.buildTimeline(data, trail);
-    return { data, trail, alloc, rules, rulesList, match, timeline };
+    const A = { data, trail, alloc, rules, rulesList, match, timeline };
+    A.places = root.JM.placesSummary && root.JM_DIRECTORY ? root.JM.placesSummary(A, root.JM_DIRECTORY) : [];
+    return A;
   }
 
   function accountRole(A, id) {
@@ -109,6 +111,51 @@
     el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
   }
 
+  /* ---------- Tables ----------
+   * table(heads, rows, opts): heads = [{ label, num?, cls? }] or strings; rows = [{ cells: [html...], href?, cls?, id? }] or arrays.
+   * A row with href opens that page when clicked anywhere; its first link is the keyboard way in.
+   */
+  function table(heads, rows, opts) {
+    const o = opts || {};
+    const H = heads.map(h => typeof h === 'string' ? { label: h } : h);
+    return '<table class="dt' + (o.cls ? ' ' + o.cls : '') + '">' + (o.caption ? '<caption class="sr">' + esc(o.caption) + '</caption>' : '') +
+      '<thead><tr>' + H.map(h => '<th scope="col"' + (h.num ? ' class="num"' : h.cls ? ' class="' + h.cls + '"' : '') + '>' + h.label + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map(r => { const R = Array.isArray(r) ? { cells: r } : r;
+        return '<tr' + (R.href ? ' class="rowlink' + (R.cls ? ' ' + R.cls : '') + '" data-href="' + esc(R.href) + '"' : R.cls ? ' class="' + R.cls + '"' : '') + (R.id ? ' data-id="' + esc(R.id) + '"' : '') + '>' +
+          R.cells.map((c, i) => '<td' + (H[i] && H[i].num ? ' class="num"' : H[i] && H[i].cls ? ' class="' + H[i].cls + '"' : '') + '>' + c + '</td>').join('') + '</tr>'; }).join('') +
+      '</tbody></table>';
+  }
+  if (typeof document !== 'undefined') document.addEventListener('click', e => {
+    const tr = e.target.closest && e.target.closest('tr.rowlink[data-href]');
+    if (!tr || e.target.closest('a, button, input, select, label')) return;
+    const a = tr.querySelector('a[href]'); if (a) a.click(); else location.href = tr.getAttribute('data-href');
+  });
+  // Place text helpers: "Piprali Road, Sikar · ATM SKR014" / "Sardarpura branch, Jodhpur".
+  function placeText(p) {
+    if (!p) return '—';
+    const I = root.JMI18N;
+    if (p.online) return t('plOnline', { rail: p.rail });
+    return I.pick(p.area) + ', ' + I.pick(p.city) + ' · ' + (p.kind === 'atm' ? 'ATM ' : '') + p.code;
+  }
+  function branchText(b, withPin) {
+    if (!b) return '—';
+    const I = root.JMI18N;
+    return t('plBranch', { b: I.pick(b.branch) }) + ', ' + I.pick(b.city) + (withPin ? ' ' + b.pin : '') + (b.state.en !== 'Rajasthan' ? ' (' + I.pick(b.state) + ')' : '');
+  }
+
+  // Floating hover card shared by graphs, Sankey and map (desktop hover; touch uses the details panel instead).
+  const tip = { el: null,
+    show(html, clientX, clientY) {
+      if (!this.el) { this.el = document.createElement('div'); this.el.className = 'hover-tip'; this.el.setAttribute('role', 'tooltip'); document.body.appendChild(this.el); }
+      this.el.innerHTML = html; this.el.style.display = 'block';
+      const w = this.el.offsetWidth, h = this.el.offsetHeight, W = document.documentElement.clientWidth, H = window.innerHeight;
+      let x = clientX + 14, y = clientY + 14; if (x + w > W - 8) x = clientX - w - 14; if (y + h > H - 8) y = clientY - h - 14;
+      this.el.style.left = Math.max(8, x) + 'px'; this.el.style.top = Math.max(8, y) + 'px';
+    },
+    hide() { if (this.el) this.el.style.display = 'none'; }
+  };
+  if (typeof window !== 'undefined') window.addEventListener('scroll', () => tip.hide(), true);
+
   function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 
@@ -138,10 +185,12 @@
   function helplinesHtml() {
     const H = root.JM_HELPLINES; if (!H) return '';
     const d = H.checkedOn.split('-').reverse().join('-');
-    return '<ul class="hl-list">' + H.list.map(h => '<li class="hl' + (h.urgent ? ' urgent' : '') + '"><div class="hl-text"><b>' + esc(h.name) + '</b><span>' + esc(t(h.desc)) + '</span></div>' +
+    // Table: helpline · when to use it · call / open (real tel: and official-site links).
+    return table([t('hlColName'), t('hlColWhen'), t('hlColAct')], H.list.map(h => ({ cls: 'hl-row' + (h.urgent ? ' urgent' : ''), cells: [
+      '<b>' + esc(h.name) + '</b>', esc(t(h.desc)),
       '<div class="hl-acts">' + h.actions.map(a => a.kind === 'tel'
-        ? '<a class="btn hl-call" href="tel:' + esc(a.value) + '" aria-label="' + esc(t('hlCallAria', { n: a.value })) + '"><span aria-hidden="true">📞</span> ' + esc(t('hlCall', { n: a.value })) + '</a>'
-        : '<a class="btn hl-web" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(t('hlOpenAria', { site: a.label })) + '">' + esc(a.label) + ' <span aria-hidden="true">↗</span></a>').join('') + '</div></li>').join('') + '</ul>' +
+        ? '<a class="btn hl-call" href="tel:' + esc(a.value) + '" aria-label="' + esc(t('hlCallAria', { n: a.value })) + '"><span aria-hidden="true">📞</span> ' + esc(a.value) + '</a>'
+        : '<a class="btn hl-web" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(t('hlOpenAria', { site: a.label })) + '">' + esc(a.label) + ' <span aria-hidden="true">↗</span></a>').join('') + '</div>'] })), { cls: 'compact stack hl-t', caption: t('cpHelp') }) +
       '<div class="small muted">' + esc(t('hlChecked', { d })) + '</div>';
   }
 
@@ -187,5 +236,5 @@
       '<defs><pattern id="sk-hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><rect width="7" height="7" fill="#94a3b8"/><line x1="0" y1="0" x2="0" y2="7" stroke="#475569" stroke-width="3"/></pattern></defs>' +
       '<g class="sk-links">' + links + '</g><g class="sk-nodes">' + nodes + '</g></svg>' + (withTable ? table : '');
   }
-  root.JMShell = { analyse, renderShell, accountRole, roleLabel, masked, esc, linkLabel, ruleWhy, eventText, helplinesHtml, revealOnSmall, sankeySvg, SK_COLORS };
+  root.JMShell = { analyse, renderShell, accountRole, roleLabel, masked, esc, linkLabel, ruleWhy, eventText, helplinesHtml, revealOnSmall, sankeySvg, SK_COLORS, table, placeText, branchText, tip };
 })(typeof self !== 'undefined' ? self : this);

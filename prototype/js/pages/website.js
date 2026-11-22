@@ -41,8 +41,8 @@
         row(t('indicativeLoc'), esc(I.pick(ip.indicativeLocation.value)) + '<div class="ev">source: ' + esc(ip.indicativeLocation.source) + '</div>') +
         row(t('abuse'), esc(ip.abuseContact)) + '</dl>' +
       '<div class="note">' + esc(t('noteIpNotPerson')) + '</div>' +
-      '<dl class="kv" style="margin-top:6px">' + D.dns.map(r => row('<span class="jargon" data-jargon="DNS">DNS ' + esc(r.type) + '</span>',
-        esc(r.value) + ' <span class="pill probable">' + t('kindObs') + '</span><div class="ev">' + F.istDateTime(r.observedAt) + '</div>')).join('') + '</dl>' +
+      S.table(['<span class="jargon" data-jargon="DNS">DNS</span>', t('rpValue'), t('wbColObserved')],
+        D.dns.map(r => [esc(r.type), esc(r.value), '<span class="pill probable">' + t('kindObs') + '</span><div class="sub">' + F.istDateTime(r.observedAt) + '</div>']), { cls: 'compact' }) +
       '</section>';
   }
 

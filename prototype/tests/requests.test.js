@@ -13,7 +13,7 @@ const drafts = buildRequests(A, directory);
 const fullOfficer = { name: 'SI Demo Officer', designation: 'Sub-Inspector', provisionConfirmed: true, deadline: '2026-11-25' };
 
 test('drafts are generated for holds, the unresolved hop, the registrar and the host', () => {
-  assert.deepEqual(drafts.map(d => d.id), ['REQ-HOLD-4408', 'REQ-HOLD-9011', 'REQ-STMT-2290', 'REQ-REG-1', 'REQ-HOST-1', 'REQ-CERTIN-1']);
+  assert.deepEqual(drafts.map(d => d.id), ['REQ-HOLD-4408', 'REQ-HOLD-9011', 'REQ-STMT-2290', 'REQ-CCTV-5566', 'REQ-CCTV-6788', 'REQ-REG-1', 'REQ-HOST-1', 'REQ-CERTIN-1']);
 });
 
 test('bank routing uses IFSC first, then the UPI handle', () => {
@@ -69,4 +69,14 @@ test('CERT-In report: real published address, passive identifiers only, no legal
   const keys = checkCompleteness(c, { name: 'IO', designation: 'SI' }).checks.map(k => k.key);
   assert.ok(!keys.includes('provision') && !keys.includes('deadline'));
   assert.equal(checkCompleteness(c, { name: 'IO', designation: 'SI' }).complete, true);
+});
+
+test('CCTV requests: one per cash-out account, every withdrawal with its place and IST time', () => {
+  ['REQ-CCTV-5566', 'REQ-CCTV-6788'].forEach(id => {
+    const d = drafts.find(x => x.id === id);
+    const cashIds = trail.cashOuts.filter(c => c.account === d.account).map(c => c.txn.id);
+    assert.deepEqual(d.places.map(p => p.txnId), cashIds);
+    d.identifiers.filter(i => i.time).forEach(i => assert.match(i.time, /\+05:30$/));
+    assert.ok(d.records.includes('cctvWindow') && d.records.includes('preserve'));
+  });
 });

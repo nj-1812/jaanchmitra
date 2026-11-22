@@ -124,6 +124,13 @@
       { selector: 'edge.strong', style: { 'width': 3.5, 'line-color': '#0f766e', 'target-arrow-color': '#0f766e', 'target-arrow-shape': 'none' } },
       { selector: 'edge.infra', style: { 'width': 1.5, 'line-color': '#94a3b8', 'target-arrow-color': '#94a3b8' } },
       { selector: '.faded', style: { 'opacity': 0.15 } },
+      { selector: '.hl-dim', style: { 'opacity': 0.18 } },
+      { selector: 'edge.hl-path', style: { 'line-color': '#0d9488', 'target-arrow-color': '#0d9488', 'z-index': 9 } },
+      { selector: 'node.hl-path', style: { 'border-color': '#0d9488', 'border-width': 3 } },
+      { selector: 'node.kbd', style: { 'border-color': '#f59e0b', 'border-width': 5 } },
+      { selector: 'node.coin', style: { 'width': 16, 'height': 16, 'shape': 'ellipse', 'background-color': '#f59e0b', 'background-image': 'none', 'border-width': 2,
+        'border-color': '#92400e', 'label': '₹', 'text-valign': 'center', 'text-margin-y': 0, 'font-size': 10, 'font-weight': 800, 'color': '#451a03',
+        'text-background-opacity': 0, 'events': 'no', 'z-index': 20 } },
       { selector: ':selected, .focus', style: { 'border-width': 4, 'border-color': '#0d9488', 'line-color': '#0d9488', 'target-arrow-color': '#0d9488' } }
     ];
   }
@@ -140,6 +147,8 @@
       document.fonts.ready.then(() => { if (!cy.destroyed()) cy.style().update(); });
     }
     container.__cy = cy; // lets automated checks inspect the drawn graph
+    cy.nodes().forEach(n => n.scratch('_orig', { x: n.position('x'), y: n.position('y') }));
+    if (!o.compact) cy.autoungrabify(false); // drag accounts to untangle; the reset button restores the computed layout
     // Tall, narrow boxes (phones held upright): draw the trail top-to-bottom instead of left-to-right so labels stay readable.
     function orient() {
       const portrait = container.clientHeight > container.clientWidth * 1.15;
@@ -174,10 +183,122 @@
       ro.observe(container);
     }
     if (o.onSelect) {
-      cy.on('tap', 'node, edge', evt => o.onSelect(evt.target));
+      cy.on('tap', 'node, edge', evt => { if (!evt.target.hasClass('coin')) o.onSelect(evt.target); });
       cy.on('tap', evt => { if (evt.target === cy) o.onSelect(null); });
     }
+
+    /* ---- Hover: a card with the facts, and the money's whole path through that point lit up ---- */
+    const fine = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    function pathOf(el) {
+      if (el.isNode()) return el.predecessors().union(el.successors()).union(el).filter(x => !x.hasClass('coin'));
+      return el.source().predecessors().union(el.target().successors()).union(el).union(el.source()).union(el.target());
+    }
+    function hoverOn(el) {
+      if (el.hasClass('coin')) return;
+      const p = pathOf(el).filter(x => x.isNode() || x.data('kind') !== 'link' || x === el);
+      cy.batch(() => { cy.elements().not(p).not('.coin').addClass('hl-dim'); p.addClass('hl-path'); });
+    }
+    function hoverOff() { cy.batch(() => cy.elements().removeClass('hl-dim hl-path')); root.JMShell.tip.hide(); }
+    cy.on('mouseover', 'node, edge', evt => {
+      if (!fine || evt.target.hasClass('coin')) return;
+      hoverOn(evt.target);
+      const html = tipFor(A, evt.target, o.method); if (html) root.JMShell.tip.show(html, evt.originalEvent.clientX, evt.originalEvent.clientY);
+    });
+    cy.on('mousemove', 'node, edge', evt => { if (fine && root.JMShell.tip.el && root.JMShell.tip.el.style.display === 'block') root.JMShell.tip.show(root.JMShell.tip.el.innerHTML, evt.originalEvent.clientX, evt.originalEvent.clientY); });
+    cy.on('mouseout', 'node, edge', hoverOff);
+    cy.on('grab', 'node', () => root.JMShell.tip.hide());
+    cy.on('free', 'node', hoverOff);
+    container.addEventListener('mouseleave', hoverOff);
+    cy.clearHover = hoverOff;
+    cy.on('viewport', () => root.JMShell.tip.hide());
+
+    /* ---- Reset: computed positions (respecting phone orientation) and fit ---- */
+    cy.resetLayout = () => { hoverOff(); cy.scratch('_portrait', null); cy.batch(() => cy.nodes().not('.coin').forEach(n => { const p0 = n.scratch('_orig'); if (p0) n.position({ x: p0.x, y: p0.y }); })); orient(); cy.fit(cy.nodes().not('.coin'), o.compact ? 42 : 46); };
+
+    /* ---- Keyboard: Tab into the graph, arrows move between accounts by hop, Enter opens details, Esc clears ---- */
+    if (!o.compact) {
+      container.tabIndex = 0; container.setAttribute('role', 'application');
+      container.setAttribute('aria-label', root.JMI18N.t('graphKbdHelp'));
+      let cur = null;
+      const accts = () => cy.nodes('[kind = "account"]').not('.hidden');
+      const lvl = n => n.data('level');
+      function mark(n) { cy.nodes().removeClass('kbd'); cur = n; if (!n) return; n.addClass('kbd'); hoverOff(); hoverOn(n);
+        const bb = n.renderedBoundingBox(), r = container.getBoundingClientRect(); const html = tipFor(A, n, o.method); if (html) root.JMShell.tip.show(html, r.left + bb.x2, r.top + bb.y1); }
+      container.addEventListener('keydown', e => {
+        const list = accts(); if (!list.length) return;
+        if (!cur || cur.removed()) cur = null;
+        const by = (a, b) => a.position('y') - b.position('y');
+        let next = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          const L = cur ? lvl(cur) + (e.key === 'ArrowRight' ? 1 : -1) : 0;
+          const cand = list.filter(n => lvl(n) === L); if (cand.length) next = cand.sort((a, b) => Math.abs(a.position('y') - (cur ? cur.position('y') : 0)) - Math.abs(b.position('y') - (cur ? cur.position('y') : 0)))[0];
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          if (!cur) next = list.filter(n => lvl(n) === 0)[0];
+          else { const same = list.filter(n => lvl(n) === lvl(cur)).sort(by); const i = same.indexOf(cur) + (e.key === 'ArrowDown' ? 1 : -1); next = same[Math.max(0, Math.min(same.length - 1, i))]; }
+        } else if (e.key === 'Enter' || e.key === ' ') { if (cur && o.onSelect) { e.preventDefault(); o.onSelect(cur); } return; }
+        else if (e.key === 'Escape') { mark(null); hoverOff(); if (o.onSelect) o.onSelect(null); return; }
+        else return;
+        e.preventDefault(); if (next) mark(next);
+      });
+      container.addEventListener('blur', () => { cy.nodes().removeClass('kbd'); hoverOff(); });
+    }
+
+    /* ---- "Show money moving": ₹ coins travel each transfer, hop by hop, in time order (off when reduced motion is asked for) ---- */
+    let raf = null;
+    cy.flowAnimation = on => {
+      hoverOff(); cy.remove('.coin'); if (raf) { cancelAnimationFrame(raf); raf = null; }
+      if (!on) return false;
+      if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+      const money = cy.edges().filter(e => e.data('kind') !== 'link' && !e.hasClass('hidden') && e.source().data('kind') === 'account' && e.target().data('kind') === 'account');
+      const maxL = Math.max.apply(null, money.map(e => e.source().data('level') || 0).concat([0]));
+      const coins = money.map(e => ({ e, n: cy.add({ group: 'nodes', data: { id: 'coin-' + e.id() }, classes: 'coin', position: Object.assign({}, e.source().position()), grabbable: false, selectable: false }), L: e.source().data('level') || 0 }));
+      const step = 900, cycle = (maxL + 2) * step; const t0 = performance.now();
+      const tick = now => {
+        if (cy.destroyed()) return;
+        const tt = (now - t0) % cycle;
+        cy.batch(() => coins.forEach(c => {
+          if (c.e.removed() || c.n.removed()) return;
+          const k = (tt - c.L * step) / step; const s = c.e.source().position(), d = c.e.target().position();
+          if (k < 0 || k > 1) { c.n.style('opacity', 0); return; }
+          c.n.style('opacity', 1); c.n.position({ x: s.x + (d.x - s.x) * k, y: s.y + (d.y - s.y) * k });
+        }));
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      return true;
+    };
+    cy.on('destroy', () => { if (raf) cancelAnimationFrame(raf); root.JMShell.tip.hide(); });
+
+    /* ---- Download the current view as a PNG ---- */
+    cy.downloadPng = name => {
+      const url = cy.png({ full: true, scale: 2, bg: '#ffffff' });
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    };
     return cy;
+  }
+
+  // Hover card text for an account or a transfer (facts only, from the analysis).
+  function tipFor(A, el, method) {
+    const F = root.JM, I = root.JMI18N, S = root.JMShell, esc = S.esc;
+    if (el.isNode()) {
+      const id = el.id(); const acct = A.trail.accountsById[id]; if (!acct) return '<b>' + esc(el.data('label') || id) + '</b>';
+      const role = accountRole(A, id), r = A.rules[id], al = A.alloc[method || 'FIFO'].perAccount[id];
+      const br = F.branchOf ? F.branchOf(root.JM_DIRECTORY, acct.ifsc) : null;
+      const cash = A.trail.cashOuts.filter(c => c.account === id);
+      return '<b>' + esc(acct.masked) + '</b> · ' + esc(roleLabel(role)) +
+        '<div>' + esc(acct.bank) + (br ? ' · ' + esc(S.branchText(br)) : '') + '</div>' +
+        (r ? '<div>' + esc(t('risk')) + ': ' + r.score + '/100 · ' + r.hits.map(h => h.rule).join(' ') + '</div>' : '') +
+        (al && role !== 'victim' ? '<div>' + esc(t('estTraceable')) + ' (' + (method || 'FIFO') + '): <b>' + F.formatINR(al.estTraceable) + '</b></div>' : '') +
+        (cash.length ? '<div>' + esc(t('plCashHere')) + ': ' + cash.map(c => F.formatINR(c.txn.amount) + (c.txn.place ? ' @ ' + esc(I.pick(c.txn.place.area)) + ', ' + esc(I.pick(c.txn.place.city)) : '')).join('; ') + '</div>' : '') +
+        '<div class="tip-hint">' + esc(t('tipClick')) + '</div>';
+    }
+    const e = A.trail.edges.find(x => x.txn.id === el.id());
+    if (!e) return el.data('label') ? '<b>' + esc(String(el.data('label')).split('\n')[0]) + '</b>' : '';
+    const x = e.txn;
+    return '<b>' + esc(x.id) + ' · ' + F.formatINR(x.amount) + '</b> · ' + esc(x.rail) +
+      '<div>' + esc(A.trail.accountsById[x.from].masked) + ' → ' + esc(A.trail.accountsById[x.to].masked) + ' · ' + F.istShortTime(x.time) + ' IST</div>' +
+      '<div>' + esc(t('linkClass')) + ': <b>' + esc(S.linkLabel(e.link.cls)) + '</b></div>' +
+      '<div>UTR/RRN ' + esc(x.senderRow.rrn || '—') + '</div><div class="tip-hint">' + esc(t('tipClick')) + '</div>';
   }
 
   function legendHtml(includeDigital) {

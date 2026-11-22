@@ -612,6 +612,351 @@
     unresolvedNext2: { en: 'Next: request this account\'s statement from {bank}.', hi: 'अगला कदम: {bank} से इस खाते का स्टेटमेंट मंगाएँ।', hl: 'Agla kadam: {bank} se is account ka statement mangaayein.' }
   });
 
+  Object.assign(STR, {
+      "fdColFinding": {
+          "en": "Finding",
+          "hi": "निष्कर्ष",
+          "hl": "Nishkarsh"
+      },
+      "fdColFigure": {
+          "en": "Figure",
+          "hi": "आँकड़ा",
+          "hl": "Aankda"
+      },
+      "fdColBasis": {
+          "en": "Based on",
+          "hi": "आधार",
+          "hl": "Aadhaar"
+      },
+      "fdMules": {
+          "en": "Suspected mule accounts",
+          "hi": "संदिग्ध म्यूल खाते",
+          "hl": "Sandigdh mule accounts"
+      },
+      "fdLink": {
+          "en": "Website UPI ID = account",
+          "hi": "वेबसाइट UPI ID = खाता",
+          "hl": "Website UPI ID = account"
+      },
+      "fdLinkBasis": {
+          "en": "Screenshot + statement (strong)",
+          "hi": "स्क्रीनशॉट + स्टेटमेंट (मज़बूत)",
+          "hl": "Screenshot + statement (strong)"
+      },
+      "fdCash": {
+          "en": "Cash withdrawn",
+          "hi": "नकद निकाला गया",
+          "hl": "Cash nikala gaya"
+      },
+      "fdMissing": {
+          "en": "Statement missing",
+          "hi": "स्टेटमेंट नहीं मिला",
+          "hl": "Statement nahi mila"
+      },
+      "fdColStep": {
+          "en": "Step",
+          "hi": "कदम",
+          "hl": "Kadam"
+      },
+      "fdColEst": {
+          "en": "Est.",
+          "hi": "अनुमान",
+          "hl": "Andaaza"
+      },
+      "fdColWhere": {
+          "en": "Bank · branch",
+          "hi": "बैंक · शाखा",
+          "hl": "Bank · branch"
+      },
+      "actHoldShort": {
+          "en": "Hold request: A/c {acct}",
+          "hi": "होल्ड अनुरोध: खाता {acct}",
+          "hl": "Hold request: A/c {acct}"
+      },
+      "plOnline": {
+          "en": "Online ({rail}) — no physical place",
+          "hi": "ऑनलाइन ({rail}) — कोई भौतिक जगह नहीं",
+          "hl": "Online ({rail}) — koi physical jagah nahi"
+      },
+      "plBranch": {
+          "en": "{b} branch",
+          "hi": "{b} शाखा",
+          "hl": "{b} branch"
+      }
+  });
+
+  Object.assign(STR, {
+      "fdMulesBasis": {
+          "en": "Fixed rules R1–R6 + statement rows",
+          "hi": "तय नियम R1–R6 + स्टेटमेंट पंक्तियाँ",
+          "hl": "Fixed rules R1–R6 + statement rows"
+      }
+  });
+
+  Object.assign(STR, {
+      "stColBankCity": {
+          "en": "Bank · city",
+          "hi": "बैंक · शहर",
+          "hl": "Bank · shahar"
+      },
+      "stColRows": {
+          "en": "Rows",
+          "hi": "पंक्तियाँ",
+          "hl": "Rows"
+      },
+      "stColRole": {
+          "en": "On the trail",
+          "hi": "ट्रेल पर",
+          "hl": "Trail par"
+      },
+      "stMissingShort": {
+          "en": "Missing",
+          "hi": "नहीं मिला",
+          "hl": "Nahi mila"
+      },
+      "stNotOnTrail": {
+          "en": "Not on the trail",
+          "hi": "ट्रेल पर नहीं",
+          "hl": "Trail par nahi"
+      },
+      "stHomeBranch": {
+          "en": "Home branch (from IFSC)",
+          "hi": "मूल शाखा (IFSC से)",
+          "hl": "Home branch (IFSC se)"
+      },
+      "stPlace": {
+          "en": "Place / area",
+          "hi": "जगह / क्षेत्र",
+          "hl": "Jagah / area"
+      },
+      "plOnlineShort": {
+          "en": "Online ({rail})",
+          "hi": "ऑनलाइन ({rail})",
+          "hl": "Online ({rail})"
+      }
+  });
+
+  Object.assign(STR, {
+      "mtCashWhere": {
+          "en": "Cash taken out — where",
+          "hi": "नकद निकासी — कहाँ",
+          "hl": "Cash nikasi — kahan"
+      },
+      "mtColSeen": {
+          "en": "What was seen (statement rows)",
+          "hi": "क्या दिखा (स्टेटमेंट पंक्तियाँ)",
+          "hl": "Kya dikha (statement rows)"
+      },
+      "mtColPts": {
+          "en": "Pts",
+          "hi": "अंक",
+          "hl": "Ank"
+      },
+      "plHomeNote": {
+          "en": "home branches, not where the payment was made",
+          "hi": "मूल शाखाएँ, भुगतान की जगह नहीं",
+          "hl": "home branches, payment ki jagah nahi"
+      }
+  });
+
+  Object.assign(STR, {
+      "wbColObserved": {
+          "en": "Kind · when",
+          "hi": "प्रकार · कब",
+          "hl": "Prakaar · kab"
+      }
+  });
+
+  Object.assign(STR, {
+      "reqTypeCctv": {
+          "en": "Bank: ATM / branch CCTV",
+          "hi": "बैंक: ATM / शाखा CCTV",
+          "hl": "Bank: ATM / branch CCTV"
+      }
+  });
+
+  Object.assign(STR, {
+      "cpEvCol": {
+          "en": "Evidence",
+          "hi": "सबूत",
+          "hl": "Saboot"
+      },
+      "cpEvCount": {
+          "en": "Count",
+          "hi": "संख्या",
+          "hl": "Sankhya"
+      },
+      "cpEvStatements": {
+          "en": "Bank statements of trail accounts",
+          "hi": "ट्रेल खातों के बैंक स्टेटमेंट",
+          "hl": "Trail accounts ke bank statements"
+      },
+      "cpRecv": {
+          "en": "Received",
+          "hi": "मिला",
+          "hl": "Mila"
+      },
+      "hlColName": {
+          "en": "Helpline",
+          "hi": "हेल्पलाइन",
+          "hl": "Helpline"
+      },
+      "hlColWhen": {
+          "en": "When to use",
+          "hi": "कब इस्तेमाल करें",
+          "hl": "Kab use karein"
+      },
+      "hlColAct": {
+          "en": "Call / open",
+          "hi": "कॉल / खोलें",
+          "hl": "Call / kholein"
+      }
+  });
+
+  Object.assign(STR, {
+      "srcFileShort": {
+          "en": "File",
+          "hi": "फ़ाइल",
+          "hl": "File"
+      },
+      "srcTypedShort": {
+          "en": "Typed",
+          "hi": "टाइप किया",
+          "hl": "Type kiya"
+      }
+  });
+
+  Object.assign(STR, {
+      "viewPlaces": {
+          "en": "Places (where)",
+          "hi": "जगहें (कहाँ)",
+          "hl": "Jagahein (kahan)"
+      },
+      "plCaption": {
+          "en": "Trail accounts are held in {n} cities. {cash} was taken out as cash in {cities}.",
+          "hi": "ट्रेल के खाते {n} शहरों में हैं। {cities} में {cash} नकद निकाले गए।",
+          "hl": "Trail ke accounts {n} shahron mein hain. {cities} mein {cash} cash nikala gaya."
+      },
+      "plHint": {
+          "en": "Tap a city on the map or a row in the table.",
+          "hi": "नक्शे पर कोई शहर या तालिका में कोई पंक्ति चुनें।",
+          "hl": "Map par koi shahar ya table mein koi row chunein."
+      },
+      "plColCity": {
+          "en": "City",
+          "hi": "शहर",
+          "hl": "Shahar"
+      },
+      "plColAccts": {
+          "en": "Accounts held here",
+          "hi": "यहाँ के खाते",
+          "hl": "Yahan ke accounts"
+      },
+      "plColCash": {
+          "en": "Cash taken out here",
+          "hi": "यहाँ नकद निकासी",
+          "hl": "Yahan cash nikasi"
+      },
+      "plColBranch": {
+          "en": "Branch",
+          "hi": "शाखा",
+          "hl": "Branch"
+      },
+      "plAcctsHere": {
+          "en": "Accounts held in this city (home branch from IFSC)",
+          "hi": "इस शहर में रखे खाते (IFSC से मूल शाखा)",
+          "hl": "Is shahar mein rakhe accounts (IFSC se home branch)"
+      },
+      "plCashHere": {
+          "en": "Cash taken out here",
+          "hi": "यहाँ नकद निकासी",
+          "hl": "Yahan cash nikasi"
+      },
+      "plCctvDraft": {
+          "en": "CCTV request draft →",
+          "hi": "CCTV अनुरोध ड्राफ़्ट →",
+          "hl": "CCTV request draft →"
+      },
+      "plFlows": {
+          "en": "Transfers to / from this city",
+          "hi": "इस शहर से / को ट्रांसफ़र",
+          "hl": "Is shahar se / ko transfers"
+      },
+      "plNote": {
+          "en": "A home branch is where an account is held, not where the holder was. Cash withdrawals show a real ATM or branch, from the statement narration.",
+          "hi": "मूल शाखा वह जगह है जहाँ खाता है, खाताधारक कहाँ था यह नहीं। नकद निकासी असली ATM या शाखा दिखाती है, स्टेटमेंट विवरण से।",
+          "hl": "Home branch wo jagah hai jahan account hai, account holder kahan tha ye nahi. Cash nikasi asli ATM ya branch dikhati hai, statement narration se."
+      },
+      "plFoot": {
+          "en": "Cities from IFSC home branches; ATM / branch codes from statement narrations.",
+          "hi": "शहर IFSC मूल शाखाओं से; ATM / शाखा कोड स्टेटमेंट विवरण से।",
+          "hl": "Shahar IFSC home branches se; ATM / branch codes statement narration se."
+      },
+      "plMapLabel": {
+          "en": "Schematic map: cities where trail accounts are held and where cash was taken out, with transfers between them",
+          "hi": "योजनाबद्ध नक्शा: ट्रेल खातों के शहर और नकद निकासी की जगहें, उनके बीच ट्रांसफ़र के साथ",
+          "hl": "Schematic map: trail accounts ke shahar aur cash nikasi ki jagahein, unke beech transfers ke saath"
+      },
+      "plSchematic": {
+          "en": "Schematic — cities at approximate coordinates, not a street map",
+          "hi": "योजनाबद्ध — शहर अनुमानित निर्देशांक पर, सड़क नक्शा नहीं",
+          "hl": "Schematic — shahar approx coordinates par, street map nahi"
+      },
+      "plLgMule": {
+          "en": "City with a suspected mule account",
+          "hi": "संदिग्ध म्यूल खाते वाला शहर",
+          "hl": "Sandigdh mule account wala shahar"
+      },
+      "plLgCash": {
+          "en": "Cash taken out here",
+          "hi": "यहाँ नकद निकासी",
+          "hl": "Yahan cash nikasi"
+      },
+      "plLgFlow": {
+          "en": "Transfer between home-branch cities (width = amount)",
+          "hi": "मूल शाखा शहरों के बीच ट्रांसफ़र (चौड़ाई = राशि)",
+          "hl": "Home-branch shahron ke beech transfer (chaudai = rakam)"
+      },
+      "plAcctsN": {
+          "en": "{n} account(s)",
+          "hi": "{n} खाते",
+          "hl": "{n} account"
+      }
+  });
+
+  Object.assign(STR, {
+      "tipClick": {
+          "en": "Click for full details",
+          "hi": "पूरे विवरण के लिए क्लिक करें",
+          "hl": "Poori details ke liye click karein"
+      },
+      "graphKbdHelp": {
+          "en": "Money trail graph. Arrow keys move between accounts, Enter shows details, Escape clears.",
+          "hi": "मनी ट्रेल ग्राफ़। तीर कुंजियों से खातों के बीच जाएँ, Enter से विवरण, Escape से हटाएँ।",
+          "hl": "Money trail graph. Arrow keys se accounts ke beech jaayein, Enter se details, Escape se hatayein."
+      },
+      "gMoving": {
+          "en": "Show money moving",
+          "hi": "पैसे का चलना दिखाएँ",
+          "hl": "Paise ka chalna dikhayein"
+      },
+      "gPng": {
+          "en": "Download this graph as an image (PNG)",
+          "hi": "यह ग्राफ़ इमेज (PNG) के रूप में डाउनलोड करें",
+          "hl": "Ye graph image (PNG) ke roop mein download karein"
+      },
+      "gReset": {
+          "en": "Reset layout and fit",
+          "hi": "लेआउट रीसेट करें और फ़िट करें",
+          "hl": "Layout reset aur fit karein"
+      },
+      "gHelp": {
+          "en": "Hover for facts · drag to rearrange · ▶₹ shows money moving · arrows + Enter",
+          "hi": "तथ्य के लिए होवर · खींचकर जमाएँ · ▶₹ पैसे का चलना · तीर + Enter",
+          "hl": "Facts ke liye hover · drag karke jamaayein · ▶₹ paise ka chalna · arrows + Enter"
+      }
+  });
+
   const LANGS = ['en', 'hi', 'hl'];
   let lang = 'hi';
   try { const saved = localStorage.getItem('jm-lang'); if (LANGS.indexOf(saved) !== -1) lang = saved; } catch (e) { /* storage unavailable */ }

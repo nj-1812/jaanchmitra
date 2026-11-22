@@ -8,7 +8,7 @@
   const params = new URLSearchParams(location.search);
   const levelsPresent = Array.from(new Set(Object.values(A.trail.levels))).sort();
   const state = {
-    view: ['relationship', 'timeline', 'sankey'].indexOf(params.get('view')) !== -1 ? params.get('view') : 'layered',
+    view: ['relationship', 'timeline', 'sankey', 'places'].indexOf(params.get('view')) !== -1 ? params.get('view') : 'layered',
     step: 0,
     method: 'FIFO',
     levels: new Set(levelsPresent),
@@ -34,6 +34,7 @@
         opt('view', 'layered', state.view === 'layered', t('viewLayered')) +
         opt('view', 'relationship', state.view === 'relationship', t('viewRelationship')) +
         opt('view', 'sankey', state.view === 'sankey', t('viewSankey')) +
+        opt('view', 'places', state.view === 'places', t('viewPlaces')) +
         opt('view', 'timeline', state.view === 'timeline', t('viewTimeline')) + '</div>' +
       '<div><h3>' + t('method') + '</h3><div class="seg" role="group"><button type="button" data-method="FIFO" class="' + (state.method === 'FIFO' ? 'on' : '') + '">FIFO</button>' +
         '<button type="button" data-method="LIFO" class="' + (state.method === 'LIFO' ? 'on' : '') + '">LIFO</button></div></div>' +
@@ -46,6 +47,8 @@
 
   function caption() {
     if (state.view === 'relationship') return t('relCaption');
+    if (state.view === 'places') { const cp = A.places.filter(p => p.cashTotal > 0);
+      return t('plCaption', { n: A.places.length, cash: F.formatINR(cp.reduce((a, p) => a + p.cashTotal, 0)), cities: cp.map(p => I.pick(p.city)).join(', ') }); }
     if (state.view === 'sankey') { const tt = A.alloc[state.method].totals;
       return t('skCaption', { loss: F.formatINR(tt.victimLoss), cash: F.formatINR(tt.withdrawn), held: F.formatINR(tt.estTraceable), unres: F.formatINR(tt.unresolved), method: state.method }); }
     const tot = A.alloc[state.method].totals;
@@ -66,6 +69,7 @@
       '<dt><span class="jargon" data-jargon="IFSC">IFSC</span></dt><dd>' + esc(acct.ifsc) + '</dd>' +
       '<dt><span class="jargon" data-jargon="VPA">VPA</span></dt><dd>' + esc(acct.vpa || '—') + '</dd>' +
       '<dt>' + t('hop') + '</dt><dd>L' + A.trail.levels[id] + '</dd>' +
+      '<dt>' + t('stHomeBranch') + '</dt><dd>' + esc(S.branchText(F.branchOf(root.JM_DIRECTORY, acct.ifsc), true)) + '</dd>' +
       (r ? '<dt>' + t('risk') + '</dt><dd>' + t('band' + r.band.charAt(0).toUpperCase() + r.band.slice(1)) + ' · ' + r.score + '/100</dd>' : '') +
       '</dl>';
     if (role === 'unresolved') {
@@ -79,12 +83,19 @@
         '<div><b>' + F.formatINR(al.estTraceable) + '</b><span>' + t('estTraceable') + ' (' + state.method + ')</span></div></div>' +
         '<div class="ev">' + other + ': ' + F.formatINR(alOther.estTraceable) + ' · ' + t('estimateNote') + '</div>';
     }
+    // Cash taken out from this account: when, how much, and where (ATM / branch from the statement narration).
+    const cash = A.trail.cashOuts.filter(c => c.account === id);
+    if (cash.length) {
+      html += '<h3 class="d-h">' + t('mtCashWhere') + '</h3>' + S.table([t('time'), { label: t('amount'), num: true }, t('stPlace')],
+        cash.map(c => { const p = c.txn.place; return [F.istShortTime(c.txn.time), F.formatINR(c.txn.amount),
+          p ? '<b>' + esc(I.pick(p.area)) + '</b><div class="sub">' + esc(I.pick(p.city)) + ' · ' + (p.kind === 'atm' ? 'ATM ' : '') + esc(p.code) + '</div>' : '—']; }), { cls: 'compact' });
+    }
+    // Why flagged, as a table: rule · what was seen (with the statement rows) · points.
     if (r) {
-      html += '<div><h3 style="margin:4px 0 0;font-size:13px;color:var(--muted)">' + t('whyFlagged') + '</h3>' +
-        (r.hits.length ? r.hits.map(h => {
-          return '<div class="rule"><b>' + h.rule + ' · ' + t(h.rule) + '</b> (+' + h.weight + ')<br>' + esc(S.ruleWhy(h)) +
-            '<div class="ev">' + t('evidence') + ': ' + h.evidence.slice(0, 2).map(e => e.file ? esc(e.file) + ' ' + t('row') + ' ' + e.row : esc(e.txn)).join('; ') + (h.evidence.length > 2 ? ' …' : '') + '</div></div>';
-        }).join('') : '<div class="muted small">' + t('noRules') + '</div>') + '</div>';
+      html += '<h3 class="d-h">' + t('whyFlagged') + ' · ' + r.score + '/100</h3>' + (r.hits.length ? S.table([t('rpColRules'), t('mtColSeen'), { label: t('mtColPts'), num: true }],
+        r.hits.map(h => ['<b>' + h.rule + '</b><div class="sub">' + esc(t(h.rule)) + '</div>', esc(S.ruleWhy(h)) +
+          '<div class="sub">' + h.evidence.slice(0, 2).map(e => e.file ? esc(e.file) + ' ' + t('row') + ' ' + e.row : esc(e.txn)).join('; ') + (h.evidence.length > 2 ? ' …' : '') + '</div>', '+' + h.weight]),
+        { cls: 'compact rules-t' }) : '<div class="muted small">' + t('noRules') + '</div>');
     }
     return html;
   }
@@ -100,6 +111,8 @@
       '<dt>' + t('time') + '</dt><dd>' + F.istDateTime(x.time) + '<br><span class="ev">' + F.utcString(x.time) + '</span></dd>' +
       '<dt><span class="jargon" data-jargon="RRN">UTR/RRN</span></dt><dd>' + esc(x.senderRow.rrn || '—') + '</dd>' +
       '<dt>' + t('rail') + '</dt><dd>' + esc(x.rail) + '</dd>' +
+      '<dt>' + t('stPlace') + '</dt><dd>' + esc(t('plOnline', { rail: x.rail })) + '<div class="ev">' +
+        esc(S.branchText(F.branchOf(root.JM_DIRECTORY, A.trail.accountsById[x.from].ifsc))) + ' → ' + esc(S.branchText(F.branchOf(root.JM_DIRECTORY, A.trail.accountsById[x.to].ifsc))) + ' · ' + esc(t('plHomeNote')) + '</div></dd>' +
       '<dt>' + t('linkClass') + '</dt><dd><span class="pill ' + e.link.cls + '">' + linkLabel(e.link.cls) + '</span><br><span class="small">' + esc(reason) + '</span></dd>' +
       '<dt>' + t('senderRow') + '</dt><dd class="small">' + rowText(x.senderRow) + '</dd>' +
       '<dt>' + t('receiverRow') + '</dt><dd class="small">' + rowText(x.receiverRow) + '</dd>' +
@@ -153,6 +166,13 @@
 
   function renderDetails() {
     const box = document.getElementById('details');
+    if (state.view === 'places') {
+      const id = state.selected; let html = null;
+      if (id && /^city:/.test(id)) html = cityDetails(id.slice(5));
+      else if (id && A.trail.accountsById[id]) html = accountDetails(id);
+      box.innerHTML = '<h3>' + t('detailsTitle') + '</h3>' + (html || '<div class="muted">' + t('plHint') + '</div>');
+      I.applyStatic(box); return;
+    }
     if (state.view === 'sankey') {
       const id = state.selected; let html = null;
       if (id && A.trail.accountsById[id]) html = accountDetails(id);
@@ -176,6 +196,7 @@
 
   function applyFilters() {
     if (state.view === 'sankey') return applySankeyFilters();
+    if (state.view === 'places') return applyPlacesHighlight();
     if (!cy) return;
     cy.batch(() => {
       cy.elements().removeClass('hidden faded focus');
@@ -295,6 +316,32 @@
       el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(el.getAttribute('data-id')); } });
     });
     box.querySelector('svg').addEventListener('click', () => { state.selected = null; applySankeyFilters(); renderDetails(); });
+    // Hover: card with the facts, and every band upstream and downstream of that point lit (one stream of money, end to end).
+    const L = model.links;
+    const up = id => { const out = new Set(), q = [id]; while (q.length) { const n = q.pop(); L.forEach(l => { if (l.target === n && !out.has(l)) { out.add(l); q.push(l.source); } }); } return out; };
+    const down = id => { const out = new Set(), q = [id]; while (q.length) { const n = q.pop(); L.forEach(l => { if (l.source === n && !out.has(l)) { out.add(l); q.push(l.target); } }); } return out; };
+    const bandEl = l => box.querySelector('.sk-band[data-id="' + (l.kind === 'transfer' ? l.id : l.target) + '"][data-src="' + l.source + '"]');
+    function lightUp(set, nodes) {
+      box.querySelectorAll('.sk-band').forEach(p => p.classList.add('cold'));
+      set.forEach(l => { const el = bandEl(l); if (el) { el.classList.remove('cold'); el.classList.add('hot'); } });
+      box.querySelectorAll('.sk-node').forEach(g => g.classList.toggle('cold', !nodes.has(g.getAttribute('data-id'))));
+    }
+    function lightOff() { box.querySelectorAll('.cold, .hot').forEach(el => el.classList.remove('cold', 'hot')); S.tip.hide(); }
+    const fine = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    box.querySelectorAll('.sk-band').forEach(p => {
+      const l = L.find(x => (x.kind === 'transfer' ? x.id : x.target) === p.getAttribute('data-id') && x.source === p.getAttribute('data-src'));
+      if (!l || !fine) return;
+      p.addEventListener('mouseenter', e => { const set = new Set([l, ...up(l.source), ...down(l.target)]); const nodes = new Set(); set.forEach(x => { nodes.add(x.source); nodes.add(x.target); });
+        lightUp(set, nodes); S.tip.show('<b>' + esc(p.getAttribute('aria-label')) + '</b><div class="tip-hint">' + esc(t('tipClick')) + '</div>', e.clientX, e.clientY); });
+      p.addEventListener('mousemove', e => S.tip.show(S.tip.el.innerHTML, e.clientX, e.clientY));
+      p.addEventListener('mouseleave', lightOff);
+    });
+    box.querySelectorAll('.sk-node').forEach(g => {
+      if (!fine) return; const id = g.getAttribute('data-id');
+      g.addEventListener('mouseenter', e => { const set = new Set([...up(id), ...down(id)]); const nodes = new Set([id]); set.forEach(x => { nodes.add(x.source); nodes.add(x.target); });
+        lightUp(set, nodes); S.tip.show('<b>' + esc(g.getAttribute('aria-label')) + '</b><div class="tip-hint">' + esc(t('tipClick')) + '</div>', e.clientX, e.clientY); });
+      g.addEventListener('mouseleave', lightOff);
+    });
     applySankeyFilters(); renderDetails();
     if (skRO && skRO.box !== box) { skRO.disconnect(); skRO = null; }
     if (!skRO && typeof ResizeObserver === 'function') {
@@ -325,8 +372,115 @@
     });
   }
 
+  /* ---------- Places: where accounts are held (home branch from IFSC) and where cash was taken out (ATM / branch) ----------
+   * The map is schematic: cities sit at their approximate coordinates; it is not a street map and says nothing about any person. */
+  const cityKey = c => c.en;
+  function cityDetails(key) {
+    const r = A.places.find(p => cityKey(p.city) === key); if (!r) return '';
+    const flowsIn = F.cityFlows(A, root.JM_DIRECTORY).filter(f => f.to.en === key && f.from.en !== key);
+    const flowsOut = F.cityFlows(A, root.JM_DIRECTORY).filter(f => f.from.en === key && f.to.en !== key);
+    return '<h2 style="margin:0;font-size:17px">' + esc(I.pick(r.city)) + ' <span class="pill low">' + esc(I.pick(r.state)) + '</span></h2>' +
+      (r.accounts.length ? '<h3 class="d-h">' + t('plAcctsHere') + '</h3>' + S.table([t('rpColAcct'), t('plColBranch'), t('rpColRole')], r.accounts.map(a => ({ href: 'money-trail.html?focus=' + a.id, cells: [
+        '<a href="money-trail.html?focus=' + a.id + '">' + esc(S.masked(A, a.id)) + '</a>', esc(I.pick(a.branch)) + '<div class="sub">PIN ' + esc(a.pin) + '</div>', 'L' + a.level + ' · ' + esc(S.roleLabel(S.accountRole(A, a.id)))] })), { cls: 'compact' }) : '') +
+      (r.cash.length ? '<h3 class="d-h">' + t('plCashHere') + ' · ' + F.formatINR(r.cashTotal) + '</h3>' + S.table([t('time'), { label: t('amount'), num: true }, t('stPlace')], r.cash.map(c => [F.istShortTime(c.time),
+        F.formatINR(c.amount), '<b>' + esc(I.pick(c.area)) + '</b><div class="sub">' + (c.kind === 'atm' ? 'ATM ' : '') + esc(c.code) + ' · ' + esc(S.masked(A, c.account)) + '</div>']), { cls: 'compact' }) +
+        '<a class="card-link" style="margin:4px 0 0" href="requests.html?id=REQ-CCTV-' + S.masked(A, r.cash[0].account).slice(-4) + '">' + t('plCctvDraft') + '</a>' : '') +
+      ((flowsIn.length || flowsOut.length) ? '<h3 class="d-h">' + t('plFlows') + '</h3>' + S.table([t('skFrom'), t('skTo'), { label: t('amount'), num: true }],
+        flowsIn.concat(flowsOut).map(f => [esc(I.pick(f.from)), esc(I.pick(f.to)), F.formatINR(f.amount) + '<div class="sub">' + esc(f.txns.join(', ')) + '</div>']), { cls: 'compact' }) : '') +
+      '<div class="note">' + esc(t('plNote')) + '</div>';
+  }
+  function placesFrame() {
+    const rows = A.places.map(r => ({ id: 'city:' + cityKey(r.city), cls: 'pl-row', cells: [
+      '<a href="#" class="pl-go" data-city="' + esc(cityKey(r.city)) + '"><b>' + esc(I.pick(r.city)) + '</b></a><div class="sub">' + esc(I.pick(r.state)) +
+        (r.first ? ' · ' + F.istShortTime(r.first) + (r.last && r.last !== r.first ? '–' + F.istShortTime(r.last) : '') : '') + '</div>',
+      r.accounts.length ? r.accounts.map(a => esc(S.masked(A, a.id))).join('<br>') : '—',
+      r.cash.length ? '<b>' + F.formatINR(r.cashTotal) + '</b><div class="sub">' + r.cash.map(c => (c.kind === 'atm' ? 'ATM ' : '') + esc(c.code)).filter((v, i, arr) => arr.indexOf(v) === i).join(', ') + '</div>' : '—'] }));
+    return '<div class="pl-wrap"><div class="graph-box pl-map" id="pl-map" role="img" aria-label="' + esc(t('plMapLabel')) + '"></div>' +
+      '<div class="pl-table">' + S.table([t('plColCity'), t('plColAccts'), { label: t('plColCash'), num: true }], rows, { cls: 'compact', caption: t('viewPlaces') }) +
+      '<div class="dt-foot">' + esc(t('plFoot')) + '</div></div></div>' +
+      '<div class="legend"><span class="lg"><i class="lg-node" style="background:#b91c1c;border-radius:50%"></i>' + esc(t('plLgMule')) + '</span>' +
+      '<span class="lg"><i class="lg-node" style="background:#1d4ed8;border-radius:50%"></i>' + esc(t('roleVictim')) + '</span>' +
+      '<span class="lg"><i class="lg-node pl-cash-sw">₹</i>' + esc(t('plLgCash')) + '</span>' +
+      '<span class="lg"><i class="lg-edge solid"></i>' + esc(t('plLgFlow')) + '</span><span class="lg"><i class="lg-edge dashed"></i>' + esc(t('linkProbable')) + '</span></div>';
+  }
+  function drawPlaces() {
+    const box = document.getElementById('pl-map'); if (!box) return;
+    const D = root.JM_DIRECTORY, W = Math.max(box.clientWidth, 280), H = Math.max(box.clientHeight, 260), pad = 46;
+    const pts = A.places.map(r => ({ r, ll: D.cityCoords[r.city.en] })).filter(p => p.ll);
+    const lats = pts.map(p => p.ll[0]), lons = pts.map(p => p.ll[1]);
+    const kx = Math.cos(26.5 * Math.PI / 180); // keep east-west distances honest at Rajasthan's latitude
+    const spanX = (Math.max.apply(null, lons) - Math.min.apply(null, lons)) * kx || 1, spanY = (Math.max.apply(null, lats) - Math.min.apply(null, lats)) || 1;
+    const sc = Math.min((W - 2 * pad) / spanX, (H - 2 * pad) / spanY);
+    const ox = (W - spanX * sc) / 2, oy = (H - spanY * sc) / 2;
+    const xy = ll => [ox + (ll[1] - Math.min.apply(null, lons)) * kx * sc, oy + (Math.max.apply(null, lats) - ll[0]) * sc];
+    const at = {}; pts.forEach(p => { at[p.r.city.en] = xy(p.ll); });
+    const flows = F.cityFlows(A, D).filter(f => f.from.en !== f.to.en && at[f.from.en] && at[f.to.en]);
+    const maxAmt = Math.max.apply(null, flows.map(f => f.amount).concat([1]));
+    const radius = {}; pts.forEach(p => { radius[p.r.city.en] = 9 + 4 * p.r.accounts.length + (p.r.cash.length ? 5 : 0); });
+    const paths = flows.map(f => {
+      const [x1, y1] = at[f.from.en], [x2, y2] = at[f.to.en]; const mx = (x1 + x2) / 2 - (y2 - y1) * 0.18, my = (y1 + y2) / 2 + (x2 - x1) * 0.18;
+      // End the curve at the edge of the destination circle and draw a fixed-size arrowhead pointing along the curve.
+      const dx = x2 - mx, dy = y2 - my, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, back = radius[f.to.en] + 3;
+      const ex = x2 - ux * back, ey = y2 - uy * back, ah = 11, aw = 6;
+      const tri = [ex, ey, ex - ux * ah - uy * aw, ey - uy * ah + ux * aw, ex - ux * ah + uy * aw, ey - uy * ah - ux * aw].map(v => v.toFixed(1));
+      const w = 1.5 + 6 * f.amount / maxAmt, prob = f.cls.some(c => c !== 'confirmed');
+      const label = I.pick(f.from) + ' → ' + I.pick(f.to) + ' · ' + F.formatINR(f.amount) + ' · ' + f.txns.join(', ');
+      return '<g class="pl-flow" data-from="' + esc(f.from.en) + '" data-to="' + esc(f.to.en) + '"><title>' + esc(label) + '</title>' +
+        '<path d="M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + (ex - ux * ah * 0.6).toFixed(1) + ',' + (ey - uy * ah * 0.6).toFixed(1) + '"' +
+        ' stroke-width="' + w.toFixed(1) + '"' + (prob ? ' stroke-dasharray="7 5"' : '') + '></path>' +
+        '<polygon points="' + tri[0] + ',' + tri[1] + ' ' + tri[2] + ',' + tri[3] + ' ' + tri[4] + ',' + tri[5] + '"></polygon>' +
+        '<text class="pl-amt" x="' + mx.toFixed(1) + '" y="' + my.toFixed(1) + '" text-anchor="middle">' + esc(F.formatINR(f.amount)) + '</text></g>';
+    }).join('');
+    const nodes = pts.map(p => {
+      const r = p.r, [x, y] = at[r.city.en];
+      const isVictim = r.accounts.some(a => a.level === 0), mule = r.accounts.some(a => A.rules[a.id] && A.rules[a.id].suspected);
+      const rad = 9 + 4 * r.accounts.length, fill = isVictim ? '#1d4ed8' : mule ? '#b91c1c' : r.accounts.length ? '#64748b' : '#334155';
+      const label = I.pick(r.city) + (r.state.en !== 'Rajasthan' ? ' (' + I.pick(r.state) + ')' : '');
+      const tip = label + ' · ' + t('plAcctsN', { n: r.accounts.length }) + (r.cash.length ? ' · ' + t('plCashHere') + ' ' + F.formatINR(r.cashTotal) : '');
+      return '<g class="pl-city" data-city="' + esc(r.city.en) + '" tabindex="0" role="button" aria-label="' + esc(tip) + '"><title>' + esc(tip) + '</title>' +
+        '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + rad + '" fill="' + fill + '"></circle>' +
+        (r.cash.length ? '<circle class="pl-cashring" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (rad + 5) + '"></circle><text class="pl-rupee" x="' + (x + rad + 4).toFixed(1) + '" y="' + (y - rad).toFixed(1) + '">₹</text>' : '') +
+        '<text class="pl-lbl" x="' + (x > W - 90 ? x + rad : x < 90 ? x - rad : x).toFixed(1) + '" y="' + (y + rad + 15).toFixed(1) + '" text-anchor="' + (x > W - 90 ? 'end' : x < 90 ? 'start' : 'middle') + '">' + esc(label) + '</text></g>';
+    }).join('');
+    box.innerHTML = '<svg class="pl-svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%">' +
+      '<text class="pl-schem" x="8" y="16">' + esc(t('plSchematic')) + '</text><text class="pl-schem" x="' + (W - 8) + '" y="16" text-anchor="end">N ↑</text>' + paths + nodes + '</svg>';
+    const pick = key => { state.selected = 'city:' + key; applyPlacesHighlight(); renderDetails();
+      if (typeof matchMedia === 'function' && matchMedia('(max-width: 699px)').matches) S.revealOnSmall(document.getElementById('details')); };
+    box.querySelectorAll('.pl-city').forEach(g => {
+      const key = g.getAttribute('data-city');
+      g.addEventListener('click', e => { e.stopPropagation(); pick(key); });
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(key); } });
+      g.addEventListener('mouseenter', () => applyPlacesHighlight(key)); g.addEventListener('mouseleave', () => applyPlacesHighlight());
+      g.addEventListener('focus', () => applyPlacesHighlight(key)); g.addEventListener('blur', () => applyPlacesHighlight());
+    });
+    document.querySelectorAll('.pl-go').forEach(a => {
+      const key = a.getAttribute('data-city');
+      a.addEventListener('click', e => { e.preventDefault(); pick(key); });
+      const tr = a.closest('tr'); tr.addEventListener('mouseenter', () => applyPlacesHighlight(key)); tr.addEventListener('mouseleave', () => applyPlacesHighlight());
+      tr.addEventListener('click', e => { if (!e.target.closest('a')) pick(key); });
+    });
+    box.querySelector('svg').addEventListener('click', () => { state.selected = null; applyPlacesHighlight(); renderDetails(); });
+    if (plRO && plRO.box !== box) { plRO.disconnect(); plRO = null; }
+    if (!plRO && typeof ResizeObserver === 'function') {
+      let last = box.clientWidth + 'x' + box.clientHeight, tmr = null;
+      plRO = new ResizeObserver(() => { const b = document.getElementById('pl-map'); if (!b || state.view !== 'places') return;
+        const now = b.clientWidth + 'x' + b.clientHeight; if (now === last) return; last = now; clearTimeout(tmr); tmr = setTimeout(drawPlaces, 120); });
+      plRO.observe(box); plRO.box = box;
+    }
+    applyPlacesHighlight(); renderDetails();
+  }
+  let plRO = null;
+  // Highlight one city (hover) or the selected one: its transfers, its circle and its table row.
+  function applyPlacesHighlight(hoverKey) {
+    const key = hoverKey || (state.selected && /^city:/.test(state.selected) ? state.selected.slice(5) : null);
+    document.querySelectorAll('.pl-city').forEach(g => { const k = g.getAttribute('data-city'); g.classList.toggle('dim', !!key && k !== key); g.classList.toggle('sel', k === key); });
+    document.querySelectorAll('.pl-flow').forEach(p => { const on = !key || p.getAttribute('data-from') === key || p.getAttribute('data-to') === key; p.classList.toggle('dim', !on); p.classList.toggle('hot', !!key && on); });
+    document.querySelectorAll('.pl-table tr[data-id]').forEach(tr => tr.classList.toggle('on', !!key && tr.getAttribute('data-id') === 'city:' + key));
+  }
+
   function drawGraph() {
     if (state.view === 'sankey') { if (cy) { cy.destroy(); cy = null; } drawSankey(); return; }
+    if (state.view === 'places') { if (cy) { cy.destroy(); cy = null; } drawPlaces(); return; }
     if (cy) cy.destroy();
     cy = root.JMGraph.render(document.getElementById('cy'), A, { mode: state.view === 'relationship' ? 'relationship' : 'layered', method: state.method,
       onSelect: el => { state.selected = el ? el.id() : null; applyFilters(); renderDetails();
@@ -360,11 +514,14 @@
       '<div class="trail">' + leftPanel() +
         '<section class="card trail-center" aria-label="Graph">' +
           '<div class="card-h"><div><div class="breadcrumb">' + t('caseLabel') + ' ' + esc(A.data.case.id) + ' › ' + t('navTrail').replace(/^3 /, '') + (state.selected ? ' › ' + esc(state.selected.replace(/^A/, '****')) : '') + '</div>' +
-          '<h2>' + (state.view === 'relationship' ? t('viewRelationship') : state.view === 'timeline' ? t('viewTimeline') : state.view === 'sankey' ? t('skTitle') : t('trailTitle')) + '</h2></div><a class="card-link" href="index.html">' + t('back') + '</a></div>' +
+          '<h2>' + (state.view === 'relationship' ? t('viewRelationship') : state.view === 'timeline' ? t('viewTimeline') : state.view === 'sankey' ? t('skTitle') : state.view === 'places' ? t('viewPlaces') : t('trailTitle')) + '</h2></div><a class="card-link" href="index.html">' + t('back') + '</a></div>' +
           '<div class="caption">' + esc(caption()) + '</div>' +
           (state.view === 'timeline' ? '<div id="replay">' + replayBar() + '</div>' : '') +
-          (state.view === 'sankey' ? sankeyFrame() :
-          '<div class="graph-box"><div class="cy" id="cy"></div><div class="zoom"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">−</button><button class="btn" id="zfit" type="button" aria-label="Fit">⤢</button></div></div>' +
+          (state.view === 'sankey' ? sankeyFrame() : state.view === 'places' ? placesFrame() :
+          '<div class="graph-box"><div class="cy" id="cy"></div><div class="zoom"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">−</button><button class="btn" id="zfit" type="button" aria-label="' + esc(t('gReset')) + '" title="' + esc(t('gReset')) + '">⤢</button>' +
+            (state.view !== 'timeline' ? '<button class="btn" id="zflow" type="button" aria-pressed="' + (state.flow ? 'true' : 'false') + '" aria-label="' + esc(t('gMoving')) + '" title="' + esc(t('gMoving')) + '">▶₹</button>' : '') +
+            '<button class="btn" id="zpng" type="button" aria-label="' + esc(t('gPng')) + '" title="' + esc(t('gPng')) + '">⤓</button></div>' +
+            '<div class="g-hint">' + esc(t('gHelp')) + '</div></div>' +
           '<div class="legend">' + root.JMGraph.legendHtml(state.view === 'relationship') + '</div>') +
         '</section>' +
         '<section class="card panel details" id="details" aria-live="polite"></section>' +
@@ -385,10 +542,14 @@
     document.getElementById('reset').onclick = () => {
       state.levels = new Set(levelsPresent); state.classes = new Set(['confirmed', 'probable', 'unresolved']); state.search = ''; state.selected = null; render();
     };
-    if (state.view === 'sankey') return;
+    if (state.view === 'sankey' || state.view === 'places') return;
     document.getElementById('zin').onclick = () => cy.zoom({ level: cy.zoom() * 1.2, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
     document.getElementById('zout').onclick = () => cy.zoom({ level: cy.zoom() / 1.2, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
-    document.getElementById('zfit').onclick = () => cy.fit(undefined, 40);
+    document.getElementById('zfit').onclick = () => cy.resetLayout();
+    const zf = document.getElementById('zflow');
+    if (zf) { zf.onclick = () => { state.flow = !state.flow; const ok = cy.flowAnimation(state.flow); zf.setAttribute('aria-pressed', String(state.flow && ok)); if (!ok) state.flow = false; };
+      if (state.flow) cy.flowAnimation(true); }
+    document.getElementById('zpng').onclick = () => cy.downloadPng('JaanchMitra_' + A.data.case.id.replace(/\//g, '-') + '_' + state.view + '.png');
   }
 
   S.renderShell('trail', render);

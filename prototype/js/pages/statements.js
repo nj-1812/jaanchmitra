@@ -10,17 +10,30 @@
   const ids = A.data.accounts.map(a => a.id);
   const state = { account: ids.indexOf(params.get('account')) !== -1 ? params.get('account') : A.trail.rootTxn.to, page: 1 };
 
+  // Statements received (and missing) as a table: account · bank and home branch · rows · role on the trail.
   function listHtml() {
-    return A.data.accounts.map(a => {
+    const rows = A.data.accounts.map(a => {
       const v = F.statementView(A.data, a.id);
       const role = S.accountRole(A, a.id);
       const r = A.rules[a.id];
-      return '<a class="req-item' + (a.id === state.account ? ' on' : '') + '" href="?account=' + a.id + '" data-id="' + a.id + '">' +
-        '<span class="ico ' + (a.statement.available ? (r && r.suspected ? 'red' : 'grey') : 'grey') + '" aria-hidden="true">' + (a.statement.available ? '▤' : '?') + '</span>' +
-        '<span><span class="li-main">' + esc(a.masked) + ' · ' + esc(a.bank) + '</span>' +
-        '<span class="li-sub" title="' + esc((a.statement.available ? a.statement.file + ' · ' + t('stRows', { n: v.rows.length }) : t('stMissing')) + (A.trail.levels[a.id] !== undefined ? ' · L' + A.trail.levels[a.id] + ' · ' + S.roleLabel(role) : '')) + '">' + (a.statement.available ? esc(a.statement.file) + ' · ' + t('stRows', { n: v.rows.length }) : t('stMissing')) +
-        (A.trail.levels[a.id] !== undefined ? ' · L' + A.trail.levels[a.id] + ' · ' + esc(S.roleLabel(role)) : '') + '</span></span></a>';
-    }).join('');
+      const br = F.branchOf(root.JM_DIRECTORY, a.ifsc);
+      const lvl = A.trail.levels[a.id];
+      return { href: '?account=' + a.id, cls: a.id === state.account ? 'on' : '', cells: [
+        '<a class="st-go" href="?account=' + a.id + '" data-id="' + a.id + '"><span class="ico ' + (a.statement.available ? (r && r.suspected ? 'red' : 'grey') : 'grey') + '" aria-hidden="true">' + (a.statement.available ? '▤' : '?') + '</span>' + esc(a.masked) + '</a>',
+        esc(a.bank) + '<div class="sub">' + (br ? esc(I.pick(br.city)) : '—') + '</div>',
+        a.statement.available ? String(v.rows.length) : '<span class="pill unresolved">' + esc(t('stMissingShort')) + '</span>',
+        (lvl !== undefined ? 'L' + lvl + ' · ' : '') + esc(lvl !== undefined ? S.roleLabel(role) : t('stNotOnTrail'))] };
+    });
+    return S.table([t('rpColAcct'), t('stColBankCity'), { label: t('stColRows'), num: true }, t('stColRole')], rows, { cls: 'compact st-list', caption: t('stList') });
+  }
+
+  // Where a statement row happened: ATM / branch counter for cash (from the narration); online transfers have no physical place.
+  function placeCell(r) {
+    const txn = A.data.transactions.find(x => x.id === r.txn);
+    if (!txn) return '—';
+    const p = F.txnPlace(A.data, root.JM_DIRECTORY, txn, A.trail.accountsById);
+    if (!p.online) return '<b>' + esc(I.pick(p.area)) + '</b><div class="ev">' + esc(I.pick(p.city)) + ' · ' + (p.kind === 'atm' ? 'ATM ' : '') + esc(p.code) + '</div>';
+    return '<span class="muted">' + esc(t('plOnlineShort', { rail: p.rail })) + '</span>';
   }
 
   function detailHtml() {
@@ -44,13 +57,15 @@
       '<div><span>' + t('stOpening') + '</span><b>' + F.formatINR(v.opening) + '</b></div>' +
       '<div><span>' + t('stCredits') + '</span><b>' + F.formatINR(v.credits) + '</b></div>' +
       '<div><span>' + t('stDebits') + '</span><b>' + F.formatINR(v.debits) + '</b></div>' +
-      '<div><span>' + t('stClosing') + '</span><b>' + F.formatINR(v.closing) + '</b></div></div>';
-    const table = '<table class="tbl st-tbl"><thead><tr><th>' + t('stDate') + '</th><th>' + t('stCr') + '</th><th>' + t('stDr') + '</th><th>' + t('stBalance') +
-      '</th><th><span class="jargon" data-jargon="RRN">UTR/RRN</span></th><th>' + t('stNarration') + '</th><th>' + t('stSource') + '</th></tr></thead><tbody>' +
+      '<div><span>' + t('stClosing') + '</span><b>' + F.formatINR(v.closing) + '</b></div>' +
+      '<div><span>' + t('stHomeBranch') + '</span><b>' + esc(S.branchText(F.branchOf(root.JM_DIRECTORY, a.ifsc), true)) + '</b></div></div>';
+    const table = '<table class="dt st-tbl"><thead><tr><th>' + t('stDate') + '</th><th>' + t('stCr') + '</th><th>' + t('stDr') + '</th><th>' + t('stBalance') +
+      '</th><th><span class="jargon" data-jargon="RRN">UTR/RRN</span></th><th>' + t('stNarration') + '</th><th>' + t('stPlace') + '</th><th>' + t('stSource') + '</th></tr></thead><tbody>' +
       slice.map(r => '<tr><td>' + F.istTime(r.time) + '<div class="ev">' + F.istDate(r.time) + '</div></td>' +
         '<td class="num">' + (r.dir === 'CR' ? F.formatINR(r.amount) : '') + '</td><td class="num">' + (r.dir === 'DR' ? F.formatINR(r.amount) : '') + '</td>' +
         '<td class="num">' + F.formatINR(r.balance) + '</td><td>' + esc(r.rrn || '—') + '</td>' +
         '<td class="narr">' + esc(r.narration) + '<div class="ev">' + (r.counterparty ? esc(S.masked(A, r.counterparty)) : esc(t('outside'))) + '</div></td>' +
+        '<td class="place">' + placeCell(r) + '</td>' +
         '<td class="ev">' + esc(r.file) + '<br>' + t('page') + ' ' + r.page + ' · ' + t('row') + ' ' + r.row + '</td></tr>').join('') + '</tbody></table>';
     const pager = '<div class="pager"><button class="btn" id="pg-prev" type="button"' + (state.page <= 1 ? ' disabled' : '') + '>' + t('prev') + '</button>' +
       '<span>' + t('stPageOf', { p: state.page, n: pages }) + '</span>' +
@@ -62,10 +77,10 @@
     const main = document.getElementById('main');
     main.innerHTML = '<div class="st">' +
       '<section class="card panel"><div class="breadcrumb">' + t('caseLabel') + ' ' + esc(A.data.case.id) + ' › ' + t('stTitle') + '</div>' +
-        '<h3>' + t('stList') + '</h3><div class="req-list">' + listHtml() + '</div></section>' +
+        '<h3>' + t('stList') + '</h3><div class="tbl-wrap flush">' + listHtml() + '</div></section>' +
       '<section class="card trail-center" id="st-detail">' + detailHtml() + '</section></div>';
     I.applyStatic(main);
-    document.querySelectorAll('.req-item').forEach(el => el.onclick = e => {
+    document.querySelectorAll('.st-go').forEach(el => el.onclick = e => {
       e.preventDefault(); state.account = el.getAttribute('data-id'); state.page = 1;
       try { history.replaceState(null, '', '?account=' + state.account); } catch (err) { /* file:// in some browsers */ } render(); S.revealOnSmall(document.getElementById('st-detail'));
     });

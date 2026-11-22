@@ -88,5 +88,48 @@
     };
   }
 
-  return { crossTrailMatches, buildTimeline, normVpa, normPhone, infraAgeAtPayment, statementView, intakeStatus };
+
+  /* ---------- Places (where money was held or taken out) ----------
+   * Home branch: from the account's IFSC (directory). It is where the account is held, NOT where an online payment was made.
+   * Cash withdrawals: the ATM or branch printed in the statement narration — a real physical place and time.
+   * Online transfers (UPI / IMPS / NEFT): no physical place in a statement; device/login location needs the bank's records via legal process.
+   */
+  function branchOf(directory, ifsc) { return (directory && directory.branches && directory.branches[ifsc]) || null; }
+  function txnPlace(data, directory, txn, accountsById) {
+    if (txn.place) return Object.assign({ online: false }, txn.place);
+    const acct = id => accountsById ? accountsById[id] : (data.accounts || []).find(a => a.id === id);
+    const from = txn.from && acct(txn.from), to = txn.to && acct(txn.to);
+    return { kind: 'online', online: true, rail: txn.rail, fromBranch: from ? branchOf(directory, from.ifsc) : null, toBranch: to ? branchOf(directory, to.ifsc) : null };
+  }
+  // Transfers between the home-branch cities of sender and receiver (statement amounts), for the Places view.
+  function cityFlows(A, directory) {
+    const out = {};
+    A.trail.edges.forEach(e => {
+      const f = branchOf(directory, A.trail.accountsById[e.txn.from].ifsc), to = branchOf(directory, A.trail.accountsById[e.txn.to].ifsc);
+      if (!f || !to) return;
+      const k = f.city.en + '>' + to.city.en;
+      (out[k] = out[k] || { from: f.city, to: to.city, amount: 0, txns: [], cls: [] });
+      out[k].amount += e.txn.amount; out[k].txns.push(e.txn.id); out[k].cls.push(e.link.cls);
+    });
+    return Object.keys(out).map(k => out[k]);
+  }
+  // One row per city: accounts on the trail held there, cash withdrawn there (with ATM/branch codes and times).
+  function placesSummary(A, directory) {
+    const rows = {}; const key = c => c.city.en + '|' + c.state.en;
+    const row = (city, state, district) => { const k = key({ city, state }); return rows[k] || (rows[k] = { city, state, district: district || city, accounts: [], cash: [], cashTotal: 0, first: null, last: null }); };
+    const touch = (r, time) => { if (!time) return; if (!r.first || time < r.first) r.first = time; if (!r.last || time > r.last) r.last = time; };
+    Object.keys(A.trail.levels).forEach(id => {
+      const a = A.trail.accountsById[id]; const b = branchOf(directory, a.ifsc); if (!b) return;
+      const r = row(b.city, b.state, b.district); r.accounts.push({ id, branch: b.branch, pin: b.pin, level: A.trail.levels[id] });
+    });
+    A.trail.cashOuts.forEach(c => {
+      const p = c.txn.place; if (!p) return;
+      const r = row(p.city, p.state); r.cash.push({ txnId: c.txn.id, account: c.account, amount: c.txn.amount, time: c.txn.time, kind: p.kind, code: p.code, area: p.area });
+      r.cashTotal += c.txn.amount; touch(r, c.txn.time);
+    });
+    // time money first reached an account held in that city
+    A.trail.edges.forEach(e => { const a = A.trail.accountsById[e.txn.to]; const b = a && branchOf(directory, a.ifsc); if (b) touch(row(b.city, b.state, b.district), e.txn.time); });
+    return Object.keys(rows).map(k => rows[k]).sort((x, y) => (Math.min.apply(null, x.accounts.map(a => a.level).concat([99])) - Math.min.apply(null, y.accounts.map(a => a.level).concat([99]))) || (x.first || '').localeCompare(y.first || ''));
+  }
+  return { branchOf, txnPlace, placesSummary, cityFlows, crossTrailMatches, buildTimeline, normVpa, normPhone, infraAgeAtPayment, statementView, intakeStatus };
 });
