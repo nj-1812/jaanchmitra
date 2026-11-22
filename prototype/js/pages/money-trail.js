@@ -8,7 +8,8 @@
   const params = new URLSearchParams(location.search);
   const levelsPresent = Array.from(new Set(Object.values(A.trail.levels))).sort();
   const state = {
-    view: params.get('view') === 'relationship' ? 'relationship' : 'layered',
+    view: ['relationship', 'timeline'].indexOf(params.get('view')) !== -1 ? params.get('view') : 'layered',
+    step: 0,
     method: 'FIFO',
     levels: new Set(levelsPresent),
     classes: new Set(['confirmed', 'probable', 'unresolved']),
@@ -16,6 +17,8 @@
     selected: params.get('focus') || null
   };
   let cy = null;
+  let timer = null;
+  const EVENTS = A.timeline;
 
   function levelCount(l) { return Object.values(A.trail.levels).filter(v => v === l).length; }
   function classCount(c) { return A.trail.edges.filter(e => e.link.cls === c).length; }
@@ -31,7 +34,7 @@
         opt('view', 'layered', state.view === 'layered', t('viewLayered')) +
         opt('view', 'relationship', state.view === 'relationship', t('viewRelationship')) +
         opt('view', 'sankey', false, t('viewSankey') + ' <span class="tag-next">' + t('nextBuild') + '</span>', true) +
-        opt('view', 'timeline', false, t('viewTimeline') + ' <span class="tag-next">' + t('nextBuild') + '</span>', true) + '</div>' +
+        opt('view', 'timeline', state.view === 'timeline', t('viewTimeline')) + '</div>' +
       '<div><h3>' + t('method') + '</h3><div class="seg" role="group"><button type="button" data-method="FIFO" class="' + (state.method === 'FIFO' ? 'on' : '') + '">FIFO</button>' +
         '<button type="button" data-method="LIFO" class="' + (state.method === 'LIFO' ? 'on' : '') + '">LIFO</button></div></div>' +
       '<div><h3>' + t('filterHops') + '</h3>' + levelsPresent.map(l => opt('level', l, state.levels.has(l), 'L' + l + (l === 0 ? ' · ' + t('roleVictim') : ''), false, levelCount(l))).join('') + '</div>' +
@@ -194,23 +197,103 @@
     });
   }
 
+  // ---------- Timeline replay: step through events in time order; the graph shows only money moved so far ----------
+  function eventText(e) {
+    const m = id => esc(S.masked(A, id));
+    switch (e.type) {
+      case 'domainCreated': return t('evDomainCreated') + ': ' + esc(e.ref);
+      case 'certValidFrom': return t('evCertValidFrom') + ': ' + esc(e.ref);
+      case 'victimPayment': return t('evVictimPayment') + ': ' + F.formatINR(e.amount) + ' → ' + m(e.to);
+      case 'transfer': return (e.linkClass === 'unresolved' ? t('evUnresolved') : t('evTransfer')) + ': ' + m(e.from) + ' → ' + m(e.to) + ' · ' + F.formatINR(e.amount);
+      case 'cashOut': return t('evCashOut') + ': ' + F.formatINR(e.amount) + ' · ' + m(e.from);
+      case 'dnsObserved': return t('evDnsObserved') + ': ' + esc(e.ref);
+      default: return esc(e.type);
+    }
+  }
+
+  function replayBar() {
+    const n = EVENTS.length, e = EVENTS[state.step];
+    return '<div class="replay" role="group" aria-label="' + esc(t('viewTimeline')) + '">' +
+      '<div class="rp-ctrl"><button class="btn" id="rp-start" type="button" aria-label="' + esc(t('rpRestart')) + '">⏮</button>' +
+      '<button class="btn" id="rp-back" type="button" aria-label="' + esc(t('rpBack')) + '">◀</button>' +
+      '<button class="btn primary" id="rp-play" type="button">' + (timer ? '⏸ ' + t('rpPause') : '▶ ' + t('rpPlay')) + '</button>' +
+      '<button class="btn" id="rp-fwd" type="button" aria-label="' + esc(t('rpForward')) + '">▶</button></div>' +
+      '<input id="rp-slider" type="range" min="0" max="' + (n - 1) + '" value="' + state.step + '" aria-label="' + esc(t('rpEventOf', { i: state.step + 1, n })) + '">' +
+      '<div class="rp-event ' + (e.kind === 'observation' ? 'obs' : '') + '"><b>' + F.istDateTime(e.time) + '</b> <span class="ev">' + F.utcString(e.time) + '</span> ' +
+        '<span class="pill ' + (e.kind === 'observation' ? 'probable' : 'confirmed') + '">' + (e.kind === 'observation' ? t('kindObs') : t('kindEvent')) + '</span>' +
+        '<span class="ev"> · ' + esc(e.source) + ' · ' + esc(t('rpEventOf', { i: state.step + 1, n })) + '</span><br>' + eventText(e) + '</div></div>';
+  }
+
+  function applyReplay() {
+    if (!cy || state.view !== 'timeline') return;
+    const cur = EVENTS[state.step];
+    // Only true EVENT times decide what has happened; an observation never moves money on the graph.
+    const now = Date.parse(cur.time);
+    const reached = new Set([A.trail.rootTxn.from]);
+    cy.batch(() => {
+      cy.elements().removeClass('future current');
+      cy.edges('[kind = "money"]').forEach(edge => {
+        const e = A.trail.edges.find(x => x.txn.id === edge.id());
+        if (e && Date.parse(e.txn.time) <= now) { reached.add(e.txn.to); if (cur.txn === e.txn.id) edge.addClass('current'); }
+        else edge.addClass('future');
+      });
+      cy.nodes('[kind = "account"]').forEach(nd => { if (!reached.has(nd.id())) nd.addClass('future'); });
+      if (cur.type === 'cashOut') cy.getElementById(cur.from).addClass('current');
+    });
+  }
+
+  function setStep(i) {
+    state.step = Math.max(0, Math.min(EVENTS.length - 1, i));
+    const bar = document.getElementById('replay');
+    if (bar) { bar.innerHTML = replayBar(); wireReplay(); }
+    applyReplay();
+  }
+
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+
+  function wireReplay() {
+    const g = id => document.getElementById(id);
+    if (!g('rp-play')) return;
+    g('rp-start').onclick = () => { stopTimer(); setStep(0); };
+    g('rp-back').onclick = () => { stopTimer(); setStep(state.step - 1); };
+    g('rp-fwd').onclick = () => { stopTimer(); setStep(state.step + 1); };
+    g('rp-slider').oninput = ev => { stopTimer(); setStep(Number(ev.target.value)); };
+    g('rp-play').onclick = () => {
+      if (timer) { stopTimer(); setStep(state.step); return; }
+      if (state.step >= EVENTS.length - 1) state.step = -1;
+      timer = setInterval(() => { if (state.step >= EVENTS.length - 1) { stopTimer(); setStep(state.step); } else setStep(state.step + 1); }, 1300);
+      setStep(state.step + 1);
+    };
+  }
+
+  document.addEventListener('keydown', ev => {
+    if (state.view !== 'timeline' || /input|textarea/i.test((ev.target && ev.target.tagName) || '') && ev.target.type !== 'range') return;
+    if (ev.key === 'ArrowRight') { stopTimer(); setStep(state.step + 1); }
+    if (ev.key === 'ArrowLeft') { stopTimer(); setStep(state.step - 1); }
+  });
+
   function drawGraph() {
     if (cy) cy.destroy();
-    cy = root.JMGraph.render(document.getElementById('cy'), A, { mode: state.view, method: state.method,
+    cy = root.JMGraph.render(document.getElementById('cy'), A, { mode: state.view === 'relationship' ? 'relationship' : 'layered', method: state.method,
       onSelect: el => { state.selected = el ? el.id() : null; applyFilters(); renderDetails(); } });
-    cy.style().selector('.hidden').style('display', 'none').update();
+    cy.style().selector('.hidden').style('display', 'none')
+      .selector('.future').style({ 'opacity': 0.1 })
+      .selector('.current').style({ 'line-color': '#0d9488', 'target-arrow-color': '#0d9488', 'border-color': '#0d9488', 'border-width': 5, 'width': 7 }).update();
     applyFilters();
+    applyReplay();
     renderDetails();
   }
 
   function render() {
+    stopTimer();
     const main = document.getElementById('main');
     main.innerHTML =
       '<div class="trail">' + leftPanel() +
         '<section class="card trail-center" aria-label="Graph">' +
           '<div class="card-h"><div><div class="breadcrumb">' + t('caseLabel') + ' ' + esc(A.data.case.id) + ' › ' + t('navTrail').replace(/^3 /, '') + (state.selected ? ' › ' + esc(state.selected.replace(/^A/, '****')) : '') + '</div>' +
-          '<h2>' + (state.view === 'relationship' ? t('viewRelationship') : t('trailTitle')) + '</h2></div><a class="card-link" href="index.html">' + t('back') + '</a></div>' +
+          '<h2>' + (state.view === 'relationship' ? t('viewRelationship') : state.view === 'timeline' ? t('viewTimeline') : t('trailTitle')) + '</h2></div><a class="card-link" href="index.html">' + t('back') + '</a></div>' +
           '<div class="caption">' + esc(caption()) + '</div>' +
+          (state.view === 'timeline' ? '<div id="replay">' + replayBar() + '</div>' : '') +
           '<div class="graph-box"><div class="cy" id="cy"></div><div class="zoom"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">−</button><button class="btn" id="zfit" type="button" aria-label="Fit">⤢</button></div></div>' +
           '<div class="legend">' + root.JMGraph.legendHtml(state.view === 'relationship') + '</div>' +
         '</section>' +
@@ -218,6 +301,7 @@
       '</div>';
     I.applyStatic(main);
     wire();
+    wireReplay();
     drawGraph();
   }
 

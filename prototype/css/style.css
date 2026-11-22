@@ -245,3 +245,11 @@ main { min-height: 0; padding: 10px 14px 12px; }
 .help { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 7px; }
 .btn.primary { background: var(--teal); color: #fff; border-color: var(--teal); text-decoration: none; align-self: flex-start; }
 .btn.primary:hover { background: var(--teal-2); }
+
+/* ---------- Timeline replay ---------- */
+.replay { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; margin: 6px 12px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #f8fafc; }
+.rp-ctrl { display: flex; gap: 4px; }
+.rp-ctrl .btn { padding: 5px 10px; }
+#rp-slider { width: 100%; accent-color: var(--teal); }
+.rp-event { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; border-left: 4px solid var(--teal); padding-left: 8px; }
+.rp-event.obs { border-left: 4px dashed var(--faint); }

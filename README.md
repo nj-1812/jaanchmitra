@@ -14,7 +14,7 @@ JaanchMitra follows a fraud victim's money hop by hop through suspected mule acc
 | Folder | What it holds | Status |
 |---|---|---|
 | `docs/` | Guardrails and full project context. **Read these first.** | Done |
-| `prototype/` | No-build HTML/CSS/JS clickable prototype on fictional data (for the action-plan submission). Built: Dashboard, Money Trail (layered + relationship), Request drafts. Next: Sankey/timeline views, intake, statements, website pages | In progress |
+| `prototype/` | No-build HTML/CSS/JS clickable prototype on fictional data, in English, Hindi and Hinglish. Built: Dashboard, 1 Complaint, 2 Statements, 3 Money Trail (layered, relationship, timeline replay), 4 Website & Numbers, 5 Request drafts. Next: Sankey view, case report export | In progress |
 | `backend/` | Python: statement parser (`app/ingestion/parser.py`) and UTR/RRN linker (`app/linking.py`) with pytest. FastAPI, passive intel and vault planned | POC done |
 | `frontend/` | React + TypeScript app (V1) | Planned |
 | `synthetic_data/` | Synthetic statement generator (4 bank layouts, planted mule chains, innocent look-alikes, ground truth) | Done |
