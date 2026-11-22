@@ -203,3 +203,25 @@ main { min-height: 0; padding: 10px 14px 12px; }
   .letter { border: 0; margin: 0; max-width: none; }
   .watermark { color: rgba(185, 28, 28, .12); }
 }
+
+/* ---------- POC results page ---------- */
+.poc { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; height: 100%; }
+.poc-head { display: flex; gap: 16px; align-items: center; padding: 10px 14px; }
+.poc-head h2 { margin: 0 0 3px; font-size: 17px; }
+.poc-repro { margin-left: auto; font-size: 12.5px; background: #f1f5f9; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; white-space: nowrap; }
+.poc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 10px; }
+.poc-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.poc-tiles .kpi { padding: 8px 12px; }
+.poc-tiles .kpi .v { font-size: 21px; }
+.steps { margin: 0; padding-left: 20px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.poc-bottom { display: grid; grid-template-columns: 1.1fr 0.9fr 1.4fr; gap: 10px; min-height: 0; }
+.tbl { border-collapse: collapse; width: 100%; font-size: 13px; }
+.tbl th, .tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #edf1f5; }
+.tbl th { color: var(--muted); font-size: 12px; }
+.cm { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cm-c { border-radius: 8px; padding: 8px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
+.cm-c b { font-size: 20px; }
+.cm-c.good { background: #dcfce7; color: var(--green); }
+.cm-c.bad { background: var(--red-bg); color: var(--red); }
+.poc-honest ul { margin: 0; padding-left: 18px; font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; }
+.poc-honest { overflow: hidden; }

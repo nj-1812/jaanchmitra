@@ -1,0 +1,58 @@
+[
+  {
+    "seeds": "101-130",
+    "note": "Exposed a test-data generator bug (zero-rupee splits). Fixed in the generator only.",
+    "summary": {
+      "parser_row_accuracy_all": 99.48,
+      "trace_recall_pct": 97.21,
+      "detection_precision_pct": 100.0,
+      "detection_recall_pct": 99.55
+    }
+  },
+  {
+    "seeds": "201-230",
+    "note": "Exposed an engine gap: no time tolerance when ordering hops (minute-precision statements). 2-minute tolerance added.",
+    "summary": {
+      "scenarios": 30,
+      "rows": 4486,
+      "parser_row_accuracy_all": 100.0,
+      "balance_continuity_pct": 100.0,
+      "trace_recall_pct": 98.6,
+      "link_class_accuracy_pct": 98.31,
+      "detection": {
+        "tp": 203,
+        "fp": 0,
+        "fn": 4,
+        "tn": 165,
+        "precision_pct": 100.0,
+        "recall_pct": 98.07,
+        "f1_pct": 99.02,
+        "false_positive_rate_pct": 0.0
+      },
+      "money_conserved_scenarios": 30
+    }
+  },
+  {
+    "seeds": "301-330",
+    "note": "Exposed a second engine gap: fan-in merges used the first-found arrival, not the earliest (2 of 360 hops missed). Fixed.",
+    "summary": {
+      "scenarios": 30,
+      "rows": 4393,
+      "parser_row_accuracy_all": 100.0,
+      "balance_continuity_pct": 100.0,
+      "trace_recall_pct": 99.44,
+      "link_class_accuracy_pct": 99.44,
+      "detection": {
+        "tp": 212,
+        "fp": 1,
+        "fn": 1,
+        "tn": 163,
+        "precision_pct": 99.53,
+        "recall_pct": 99.53,
+        "f1_pct": 99.53,
+        "false_positive_rate_pct": 0.61
+      },
+      "money_conserved_scenarios": 30
+    }
+  }
+]

@@ -33,7 +33,8 @@
     { key: 'navStatements', page: 'statements' },
     { key: 'navTrail', href: 'money-trail.html', page: 'trail' },
     { key: 'navWebsite', page: 'website' },
-    { key: 'navReport', href: 'requests.html', page: 'report' }
+    { key: 'navReport', href: 'requests.html', page: 'report' },
+    { key: 'navPoc', href: 'poc.html', page: 'poc' }
   ];
 
   const LOGO = '<svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 1 L28 6 V16 C28 25 22 31 15 33 C8 31 2 25 2 16 V6 Z" fill="#0f766e" stroke="#ccfbf1" stroke-width="1.5"/><path d="M9 17 L13.5 21.5 L21.5 12.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';

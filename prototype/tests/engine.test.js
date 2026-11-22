@@ -112,3 +112,30 @@ test('timeline keeps observations separate from events', () => {
   assert.equal(dns.kind, 'observation');
   for (let i = 1; i < tl.length; i++) assert.ok(Date.parse(tl[i].time) >= Date.parse(tl[i - 1].time));
 });
+
+test('ordering tolerance: a debit printed slightly before its funding credit is still traced', () => {
+  const d = JSON.parse(JSON.stringify(data));
+  // ****3321's bank prints the credit 90 s late (minute precision / clock difference)
+  d.transactions.find(t => t.id === 'T2').receiverRow.time = '2026-11-21T10:30:15+05:30';
+  d.transactions.find(t => t.id === 'T4').time = '2026-11-21T10:29:30+05:30';
+  d.transactions.find(t => t.id === 'T4').senderRow.time = '2026-11-21T10:29:30+05:30';
+  const tr = buildTrail(d);
+  assert.ok(tr.edges.some(e => e.txn.id === 'T4'), 'T4 should be traced within the tolerance');
+  const strict = buildTrail(d, { orderToleranceSec: 0 });
+  assert.ok(!strict.edges.some(e => e.txn.id === 'T4'), 'with zero tolerance the hop is lost');
+});
+
+test('fan-in: when two branches merge, transfers after the earliest arrival are followed', () => {
+  const d = JSON.parse(JSON.stringify(data));
+  // ****7654 also pays ****9011 at 10:31, earlier than ****3321's payment (10:33:52).
+  d.transactions.push({ id: 'TX', from: 'A7654', to: 'A9011', amount: 10000, rail: 'IMPS', time: '2026-11-21T10:31:00+05:30',
+    senderRow: { file: 'stmt_7654_bankD.pdf', page: 1, row: 9, rrn: '632510310099', time: '2026-11-21T10:31:00+05:30' },
+    receiverRow: { file: 'stmt_9011_bankB.xlsx', page: 1, row: 9, rrn: '632510310099', time: '2026-11-21T10:31:01+05:30' }, narration: 'IMPS/demo' });
+  // and ****9011 sends ₹9,000 at 10:32 — funded only by that earlier credit
+  d.transactions.push({ id: 'TY', from: 'A9011', to: 'A5566', amount: 9000, rail: 'IMPS', time: '2026-11-21T10:32:00+05:30',
+    senderRow: { file: 'stmt_9011_bankB.xlsx', page: 1, row: 10, rrn: '632510320098', time: '2026-11-21T10:32:00+05:30' },
+    receiverRow: { file: 'stmt_5566_bankC.pdf', page: 1, row: 9, rrn: '632510320098', time: '2026-11-21T10:32:01+05:30' }, narration: 'IMPS/demo' });
+  const tr = buildTrail(d);
+  assert.ok(tr.edges.some(e => e.txn.id === 'TY'), 'transfer after the earlier branch should be traced');
+  assert.equal(new Set(tr.edges.map(e => e.txn.id)).size, tr.edges.length, 'no transfer is counted twice');
+});

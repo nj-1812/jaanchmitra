@@ -15,10 +15,11 @@ JaanchMitra follows a fraud victim's money hop by hop through suspected mule acc
 |---|---|---|
 | `docs/` | Guardrails and full project context. **Read these first.** | Done |
 | `prototype/` | No-build HTML/CSS/JS clickable prototype on fictional data (for the action-plan submission). Built: Dashboard, Money Trail (layered + relationship), Request drafts. Next: Sankey/timeline views, intake, statements, website pages | In progress |
-| `prototype/poc/` | Proof-of-concept report, screenshots, test data | Planned |
-| `backend/` | Python + FastAPI engines (parser, rules, tracer, allocation, passive intel, graph, vault) | Planned |
+| `prototype/poc.html` | Proof-of-concept results page (numbers loaded from `prototype/poc/results.js`) | Done |
+| `backend/` | Python: statement parser (`app/ingestion/parser.py`) and UTR/RRN linker (`app/linking.py`) with pytest. FastAPI, passive intel and vault planned | POC done |
 | `frontend/` | React + TypeScript app (V1) | Planned |
-| `synthetic_data/` | Synthetic statement generator + ground truth | Planned |
+| `synthetic_data/` | Synthetic statement generator (4 bank layouts, planted mule chains, innocent look-alikes, ground truth) | Done |
+| `poc/` | Benchmark: generate → parse → link → engine → compare with ground truth (`run_poc.py`), results in `poc/results/` | Done |
 
 ## Run the prototype
 
@@ -30,6 +31,27 @@ Run the logic tests (Node.js 18+):
 cd prototype
 npm test
 ```
+
+## Proof of concept
+
+```bash
+pip install -r backend/requirements.txt
+python poc/run_poc.py          # ~15 s; writes poc/results/results.json and prototype/poc/results.js
+python -m pytest backend/tests # parser and linker tests
+```
+
+Measured on 30 fresh synthetic cases that were never used while building (cases 401–430: 399 statements, 4,359 rows):
+
+| Measure | Result |
+|---|---|
+| Parser: rows read exactly right (4 layouts) | 100% |
+| Balance continuity check passed | 100% |
+| Planted money hops found / link type correct | 100% / 100% |
+| Mule detection precision / recall | 100% / 99.03% (2 tiny mules missed) |
+| Innocent accounts wrongly flagged | 0 of 163 |
+| Every rupee accounted for (FIFO and LIFO) | 30 / 30 cases |
+
+Earlier held-out runs exposed one test-data bug and two engine gaps (minute-precision ordering, fan-in arrival); each was fixed and then measured on a new, never-run set. All runs are kept in `poc/results/` for transparency. Synthetic data only — results on real bank data may differ.
 
 ## Hard rules (summary — full list in `docs/JaanchMitra_Guardrails.md`)
 
