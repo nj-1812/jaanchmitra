@@ -16,6 +16,8 @@ eggs/
 .eggs/
 lib/
 lib64/
+# JaanchMitra: the prototype's JavaScript engine lives in prototype/js/lib and MUST be committed
+!prototype/js/lib/
 parts/
 sdist/
 var/
