@@ -104,7 +104,7 @@
       { selector: 'node', style: { 'width': compact ? 40 : 48, 'height': compact ? 40 : 48, 'background-color': '#475569',
         'background-image': 'data(icon)', 'background-width': '55%', 'background-height': '55%',
         'label': 'data(label)', 'text-wrap': 'wrap', 'text-valign': 'bottom', 'text-margin-y': 5, 'font-size': fs,
-        'font-family': 'Nirmala UI, Noto Sans Devanagari, Noto Sans, Segoe UI, Arial, sans-serif', 'color': '#0f172a',
+        'font-family': 'Noto Sans, Noto Sans Devanagari, Nirmala UI, Segoe UI, Arial, sans-serif', 'color': '#0f172a',
         'text-background-color': '#ffffff', 'text-background-opacity': 0.9, 'text-background-padding': 2, 'text-background-shape': 'roundrectangle',
         'border-width': 2, 'border-color': '#ffffff' } },
       { selector: 'node.victim', style: { 'shape': 'ellipse', 'background-color': '#1d4ed8' } },
@@ -118,7 +118,7 @@
         'width': 'data(width)', 'line-color': '#1e293b', 'target-arrow-color': '#1e293b', 'label': 'data(label)',
         'font-size': compact ? 11.5 : 11.5, 'color': '#0f172a', 'text-background-color': '#f8fafc', 'text-background-opacity': 1,
         'text-background-padding': 2, 'text-border-width': 1, 'text-border-color': '#cbd5e1', 'text-border-opacity': 1,
-        'font-family': 'Nirmala UI, Noto Sans Devanagari, Segoe UI, Arial, sans-serif' } },
+        'font-family': 'Noto Sans, Noto Sans Devanagari, Nirmala UI, Segoe UI, Arial, sans-serif' } },
       { selector: 'edge.probable', style: { 'line-style': 'dashed', 'line-dash-pattern': [8, 5], 'line-color': '#475569', 'target-arrow-color': '#475569' } },
       { selector: 'edge.unresolved', style: { 'line-style': 'dotted', 'line-color': '#64748b', 'target-arrow-color': '#64748b' } },
       { selector: 'edge.strong', style: { 'width': 3.5, 'line-color': '#0f766e', 'target-arrow-color': '#0f766e', 'target-arrow-shape': 'none' } },
@@ -132,9 +132,13 @@
     const o = Object.assign({ mode: 'layered', method: 'FIFO', compact: false, onSelect: null }, opts || {});
     const cy = root.cytoscape({
       container, elements: elementsFor(A, o.mode, o.method, o.compact), style: style(o.compact),
-      layout: { name: 'preset', fit: true, padding: o.compact ? 28 : 40 },
+      layout: { name: 'preset', fit: true, padding: o.compact ? 42 : 46 },
       minZoom: 0.3, maxZoom: 2.5, boxSelectionEnabled: false, autoungrabify: true
     });
+    // Canvas labels are measured once; redraw them after the bundled Noto fonts finish loading.
+    if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { if (!cy.destroyed()) cy.style().update(); });
+    }
     if (o.onSelect) {
       cy.on('tap', 'node, edge', evt => o.onSelect(evt.target));
       cy.on('tap', evt => { if (evt.target === cy) o.onSelect(null); });
